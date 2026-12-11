@@ -1,0 +1,98 @@
+
+[0;32m[VAIQ_NOTE]: Loading NNDCT kernels...[0m
+No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+
+[0;32m[VAIQ_NOTE]: Quant config file is empty, use default quant configuration[0m
+
+[0;32m[VAIQ_NOTE]: Quantization calibration process start up...[0m
+
+[0;32m[VAIQ_NOTE]: =>Quant Module is in 'cpu'.[0m
+
+[0;32m[VAIQ_NOTE]: =>Parsing Probe...[0m
+
+[0;32m[VAIQ_NOTE]: Start to trace model...[0m
+
+[0;32m[VAIQ_NOTE]: Finish tracing.[0m
+
+[0;32m[VAIQ_NOTE]: Processing ops...[0m
+                                                  | 0/23 [00:00<?, ?it/s]                                                  | 0/23 [00:00<?, ?it/s, OpInfo: name = input_0, type = Param]██▏                                               | 1/23 [00:00<00:00, 8256.50it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[0]/Conv2d[0]/input.3, type = _convolution]████▎                                             | 2/23 [00:00<00:00, 3217.72it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[0]/BatchNorm2d[1]/input.5, type = batch_norm]██████▌                                           | 3/23 [00:00<00:00, 3167.90it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[0]/ReLU[2]/input.7, type = relu]             ████████▋                                         | 4/23 [00:00<00:00, 3184.74it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[1]/Conv2d[0]/input.9, type = _convolution]██████████▊                                       | 5/23 [00:00<00:00, 3302.60it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[1]/BatchNorm2d[1]/input.11, type = batch_norm]█████████████                                     | 6/23 [00:00<00:00, 3437.02it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[1]/ReLU[2]/input.13, type = relu]             ███████████████▏                                  | 7/23 [00:00<00:00, 3683.37it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[2]/Conv2d[0]/input.15, type = _convolution]█████████████████▍                                | 8/23 [00:00<00:00, 3725.79it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[2]/BatchNorm2d[1]/input.17, type = batch_norm]███████████████████▌                              | 9/23 [00:00<00:00, 3790.79it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[2]/ReLU[2]/input.19, type = relu]             █████████████████████▋                            | 10/23 [00:00<00:00, 3955.40it/s, OpInfo: name = Probe/Sequential[body]/Sequential[1]/Conv2d[0]/input.21, type = _convolution]   ███████████████████████▉                          | 11/23 [00:00<00:00, 3892.46it/s, OpInfo: name = Probe/Sequential[body]/Sequential[1]/BatchNorm2d[1]/input.23, type = batch_norm]██████████████████████████                        | 12/23 [00:00<00:00, 3830.41it/s, OpInfo: name = Probe/Sequential[body]/Sequential[1]/ReLU[2]/input.25, type = relu]             ████████████████████████████▎                     | 13/23 [00:00<00:00, 3954.59it/s, OpInfo: name = Probe/Sequential[body]/Sequential[2]/Conv2d[0]/input.27, type = _convolution]██████████████████████████████▍                   | 14/23 [00:00<00:00, 3963.03it/s, OpInfo: name = Probe/Sequential[body]/Sequential[2]/BatchNorm2d[1]/input.29, type = batch_norm]████████████████████████████████▌                 | 15/23 [00:00<00:00, 3985.97it/s, OpInfo: name = Probe/Sequential[body]/Sequential[2]/ReLU[2]/input.31, type = relu]             ██████████████████████████████████▊               | 16/23 [00:00<00:00, 4088.76it/s, OpInfo: name = Probe/Sequential[head]/AdaptiveAvgPool2d[0]/974, type = adaptive_avg_pool2d]████████████████████████████████████▉             | 17/23 [00:00<00:00, 3956.01it/s, OpInfo: name = Probe/Sequential[head]/Flatten[1]/input.33, type = flatten]                 ███████████████████████████████████████▏          | 18/23 [00:00<00:00, 3810.12it/s, OpInfo: name = Probe/Sequential[head]/Linear[2]/input.35, type = linear]  █████████████████████████████████████████▎        | 19/23 [00:00<00:00, 3739.12it/s, OpInfo: name = Probe/Sequential[head]/BatchNorm1d[3]/input.37, type = batch_norm]███████████████████████████████████████████▍      | 20/23 [00:00<00:00, 3755.64it/s, OpInfo: name = Probe/Sequential[head]/ReLU[4]/input, type = relu]                █████████████████████████████████████████████▋    | 21/23 [00:00<00:00, 3833.75it/s, OpInfo: name = Probe/Sequential[head]/Linear[5]/985, type = linear]███████████████████████████████████████████████▊  | 22/23 [00:00<00:00, 3891.15it/s, OpInfo: name = return_0, type = Return]                            ██████████████████████████████████████████████████| 23/23 [00:00<00:00, 3984.68it/s, OpInfo: name = return_0, type = Return]
+
+[0;32m[VAIQ_NOTE]: =>Doing weights equalization...[0m
+
+[0;32m[VAIQ_NOTE]: =>Quantizable module is generated.(probe_result/mlp/Probe.py)[0m
+
+[0;32m[VAIQ_NOTE]: =>Get module with quantization.[0m
+
+[0;32m[VAIQ_NOTE]: =>Exporting quant config.(probe_result/mlp/quant_info.json)[0m
+calib OK: mlp
+
+[0;32m[VAIQ_NOTE]: Loading NNDCT kernels...[0m
+No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+
+[0;32m[VAIQ_NOTE]: Quant config file is empty, use default quant configuration[0m
+
+[0;32m[VAIQ_NOTE]: Quantization test process start up...[0m
+
+[0;32m[VAIQ_NOTE]: =>Quant Module is in 'cpu'.[0m
+
+[0;32m[VAIQ_NOTE]: =>Parsing Probe...[0m
+
+[0;32m[VAIQ_NOTE]: Start to trace model...[0m
+
+[0;32m[VAIQ_NOTE]: Finish tracing.[0m
+
+[0;32m[VAIQ_NOTE]: Processing ops...[0m
+                                                  | 0/23 [00:00<?, ?it/s]                                                  | 0/23 [00:00<?, ?it/s, OpInfo: name = input_0, type = Param]██▏                                               | 1/23 [00:00<00:00, 9532.51it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[0]/Conv2d[0]/input.3, type = _convolution]████▎                                             | 2/23 [00:00<00:00, 3016.40it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[0]/BatchNorm2d[1]/input.5, type = batch_norm]██████▌                                           | 3/23 [00:00<00:00, 3016.04it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[0]/ReLU[2]/input.7, type = relu]             ████████▋                                         | 4/23 [00:00<00:00, 3065.45it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[1]/Conv2d[0]/input.9, type = _convolution]██████████▊                                       | 5/23 [00:00<00:00, 3176.54it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[1]/BatchNorm2d[1]/input.11, type = batch_norm]█████████████                                     | 6/23 [00:00<00:00, 3301.73it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[1]/ReLU[2]/input.13, type = relu]             ███████████████▏                                  | 7/23 [00:00<00:00, 3533.96it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[2]/Conv2d[0]/input.15, type = _convolution]█████████████████▍                                | 8/23 [00:00<00:00, 3597.56it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[2]/BatchNorm2d[1]/input.17, type = batch_norm]███████████████████▌                              | 9/23 [00:00<00:00, 3645.11it/s, OpInfo: name = Probe/Sequential[body]/Sequential[0]/Sequential[2]/ReLU[2]/input.19, type = relu]             █████████████████████▋                            | 10/23 [00:00<00:00, 3809.89it/s, OpInfo: name = Probe/Sequential[body]/Sequential[1]/Conv2d[0]/input.21, type = _convolution]   ███████████████████████▉                          | 11/23 [00:00<00:00, 3756.50it/s, OpInfo: name = Probe/Sequential[body]/Sequential[1]/BatchNorm2d[1]/input.23, type = batch_norm]██████████████████████████                        | 12/23 [00:00<00:00, 3790.03it/s, OpInfo: name = Probe/Sequential[body]/Sequential[1]/ReLU[2]/input.25, type = relu]             ████████████████████████████▎                     | 13/23 [00:00<00:00, 3914.28it/s, OpInfo: name = Probe/Sequential[body]/Sequential[2]/Conv2d[0]/input.27, type = _convolution]██████████████████████████████▍                   | 14/23 [00:00<00:00, 3916.51it/s, OpInfo: name = Probe/Sequential[body]/Sequential[2]/BatchNorm2d[1]/input.29, type = batch_norm]████████████████████████████████▌                 | 15/23 [00:00<00:00, 3942.26it/s, OpInfo: name = Probe/Sequential[body]/Sequential[2]/ReLU[2]/input.31, type = relu]             ██████████████████████████████████▊               | 16/23 [00:00<00:00, 4044.16it/s, OpInfo: name = Probe/Sequential[head]/AdaptiveAvgPool2d[0]/974, type = adaptive_avg_pool2d]████████████████████████████████████▉             | 17/23 [00:00<00:00, 3932.23it/s, OpInfo: name = Probe/Sequential[head]/Flatten[1]/input.33, type = flatten]                 ███████████████████████████████████████▏          | 18/23 [00:00<00:00, 3781.11it/s, OpInfo: name = Probe/Sequential[head]/Linear[2]/input.35, type = linear]  █████████████████████████████████████████▎        | 19/23 [00:00<00:00, 3716.10it/s, OpInfo: name = Probe/Sequential[head]/BatchNorm1d[3]/input.37, type = batch_norm]███████████████████████████████████████████▍      | 20/23 [00:00<00:00, 3730.09it/s, OpInfo: name = Probe/Sequential[head]/ReLU[4]/input, type = relu]                █████████████████████████████████████████████▋    | 21/23 [00:00<00:00, 3807.40it/s, OpInfo: name = Probe/Sequential[head]/Linear[5]/985, type = linear]███████████████████████████████████████████████▊  | 22/23 [00:00<00:00, 3863.13it/s, OpInfo: name = return_0, type = Return]                            ██████████████████████████████████████████████████| 23/23 [00:00<00:00, 3960.63it/s, OpInfo: name = return_0, type = Return]
+
+[0;32m[VAIQ_NOTE]: =>Doing weights equalization...[0m
+
+[0;32m[VAIQ_NOTE]: =>Quantizable module is generated.(probe_result/mlp/Probe.py)[0m
+
+[0;32m[VAIQ_NOTE]: =>Get module with quantization.[0m
+
+[0;32m[VAIQ_NOTE]: =>Converting to xmodel ...[0m
+
+[0;32m[VAIQ_NOTE]: =>Successfully convert 'Probe' to xmodel.(probe_result/mlp/Probe_int.xmodel)[0m
+xmodel exportado: ['probe_result/mlp/Probe_int.xmodel']
+== arch: arch_0x101000016010406.json -> {"fingerprint":"0x101000016010406"}
+== Compilando probe_result/mlp/Probe_int.xmodel
+[UNILOG][INFO] Compile mode: dpu
+[UNILOG][INFO] Debug mode: function
+[UNILOG][INFO] Target architecture: DPUCZDX8G_ISA1_B3136
+[UNILOG][INFO] Graph name: Probe, with op num: 62
+[UNILOG][INFO] Begin to compile...
+[UNILOG][INFO] Total device subgraph number 3, DPU subgraph number 1
+[UNILOG][INFO] Compile done.
+[UNILOG][INFO] The meta json is saved to "/workspace/compiled/probe_mlp/meta.json"
+[UNILOG][INFO] The compiled xmodel is saved to "/workspace/compiled/probe_mlp/probe_mlp.xmodel"
+[UNILOG][INFO] The compiled xmodel's md5sum is 74e3488ba39eca76e69d3a211d31c9c7, and has been saved to "/workspace/compiled/probe_mlp/md5sum.txt"
+**************************************************
+* VITIS_AI Compilation - Xilinx Inc.
+**************************************************
+
+== Contenido del xmodel compilado (que va al DPU y que a la CPU):
+Subgrafos: 3
+
+=== Subgrafo 0: subgraph_Probe__input_0 | device=USER | 1 operadores
+    entradas: -
+    salidas : Probe__input_0_fix[1, 224, 224, 3]
+    tipos de operador: {'data-fix': 1}
+    operadores (CPU):
+      - Probe__input_0  [data-fix]
+
+=== Subgrafo 1: subgraph_Probe__Probe_Sequential_body__Sequential_0__Sequential_0__Conv2d_0__input_3 | device=DPU | 28 operadores
+    dpu_fingerprint = 72339069383803910
+    dpu_name = DPUCZDX8G_ISA1_B3136
+    entradas: Probe__input_0_fix[1, 224, 224, 3]
+    salidas : Probe__Probe_Sequential_head__Linear_5__985_fix[1, 5]
+    tipos de operador: {'upload': 1, 'pool-fix': 1, 'conv2d-fix': 7, 'reshape-fix': 1, 'depthwise-conv2d-fix': 1, 'const-fix': 16, 'download': 1}
+
+=== Subgrafo 2: subgraph_Probe__Probe_Sequential_head__Linear_5__985_fix_ | device=CPU | 1 operadores
+    entradas: Probe__Probe_Sequential_head__Linear_5__985_fix[1, 5]
+    salidas : Probe__Probe_Sequential_head__Linear_5__985_fix_[1, 5]
+    tipos de operador: {'fix2float': 1}
+    operadores (CPU):
+      - Probe__Probe_Sequential_head__Linear_5__985_fix_  [fix2float]
+
+== Hecho. Copia a la Kria la carpeta:  compiled/probe_mlp/  (probe_mlp.xmodel + meta.json)
+   Lo ideal: un unico subgrafo DPU y ninguno en CPU. Cada operador en CPU = mas latencia.

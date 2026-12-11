@@ -1,0 +1,13 @@
+[UNILOG][INFO] Compile mode: dpu
+[UNILOG][INFO] Debug mode: function
+[UNILOG][INFO] Target architecture: DPUCZDX8G_ISA1_B3136
+[UNILOG][INFO] Graph name: MobileNetV3, with op num: 650
+[UNILOG][INFO] Begin to compile...
+[UNILOG][INFO] Total device subgraph number 3, DPU subgraph number 1
+[UNILOG][INFO] Compile done.
+[UNILOG][INFO] The meta json is saved to "/workspace/compiled/mobilenetv3_ft/meta.json"
+[UNILOG][INFO] The compiled xmodel is saved to "/workspace/compiled/mobilenetv3_ft/mobilenetv3_ft.xmodel"
+[UNILOG][INFO] The compiled xmodel's md5sum is 6a7f903fad222042d0ad28dc703fd95b, and has been saved to "/workspace/compiled/mobilenetv3_ft/md5sum.txt"
+**************************************************
+* VITIS_AI Compilation - Xilinx Inc.
+**************************************************

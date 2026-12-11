@@ -1,0 +1,13 @@
+[UNILOG][INFO] Compile mode: dpu
+[UNILOG][INFO] Debug mode: function
+[UNILOG][INFO] Target architecture: DPUCZDX8G_ISA1_B4096
+[UNILOG][INFO] Graph name: ConvNeXtDPU, with op num: 795
+[UNILOG][INFO] Begin to compile...
+[UNILOG][INFO] Total device subgraph number 3, DPU subgraph number 1
+[UNILOG][INFO] Compile done.
+[UNILOG][INFO] The meta json is saved to "/workspace/compiled/b4096_cnx_ft/meta.json"
+[UNILOG][INFO] The compiled xmodel is saved to "/workspace/compiled/b4096_cnx_ft/b4096_cnx_ft.xmodel"
+[UNILOG][INFO] The compiled xmodel's md5sum is 2f89634e8aa3e32761d434543b0b8b14, and has been saved to "/workspace/compiled/b4096_cnx_ft/md5sum.txt"
+**************************************************
+* VITIS_AI Compilation - Xilinx Inc.
+**************************************************

@@ -1,0 +1,369 @@
+================================================================================
+ ANTENNA CLASSIFIER ON THE KRIA KV260  -  DATA FOR ANALYSIS AND DOCUMENTATION
+ Compiled on 2026-12-02. Everything measured on the Kria comes from the real board.
+================================================================================
+
+RELIABILITY LEGEND
+  [MEASURED]   measured on the Kria or on the cluster, with the command indicated
+  [CALCULATED] comes from arithmetic on measured data
+  [ESTIMATED]  estimate (HLS, synthesis) or assumption; not verified on hardware
+  [DEDUCED]    reasoned, not demonstrated
+
+
+--------------------------------------------------------------------------------
+1. WHAT THE SYSTEM IS
+--------------------------------------------------------------------------------
+App pipeline (~/antenas):
+  Logitech C920 camera (640x480 @30 FPS, MJPG)
+    -> MediaPipe Hands (CPU)   detects the HAND and its landmarks (knows nothing about antennas)
+    -> hand crop
+    -> CLASSIFIER              decides which antenna the hand is holding
+    -> sliding window -> web UI
+
+Classes: A, B, C, D = antenna types; E = empty hand.
+What is compared between CPU, DPU and FPGA is ONLY the antenna classifier.
+MediaPipe always runs on the CPU and does not change between configurations.
+
+Model (ConvNeXt-S, distilled student):
+  ConvNeXt-S extractor (~49.5 M parameters): 224x224x3 crop -> vector of 64 values
+  head 64 -> 32 -> 5 (Linear+ReLU+Linear): vector -> 5 logits (one per class)
+  The extractor is the heavy part (DPU or CPU). The head is tiny (~2k MACs).
+
+
+--------------------------------------------------------------------------------
+2. THE CONFIGURATIONS COMPARED
+--------------------------------------------------------------------------------
+"CPU"  = the 4 ARM cores of the Kria.
+"DPU"  = Xilinx INT8 accelerator (B4096) in the programmable logic (PL).
+"Custom FPGA" = the head, built with HLS, also in the PL.
+
+  Configuration               Extractor                 Head              App backend
+  --------------------------  ------------------------  ----------------  -----------------
+  CPU only                    CPU, float32 (ONNX)       CPU (numpy)       (benchmark only)
+  DPU + head on CPU           DPU, INT8                 CPU (numpy)       split_dpu
+  DPU + head on FPGA          DPU, INT8                 custom FPGA       split_dpu_fpga
+  CPU + custom FPGA           CPU, float32              custom FPGA       (not measured; derived)
+  Custom FPGA only            does not exist: the extractor is not in custom logic
+
+The last two rows: "FPGA only" exists only for the head. "CPU + FPGA" with the ConvNeXt was not measured as a whole; the figure would be ~1450 ms (the extractor dominates) + 0.1-0.3 ms of the head [DEDUCED].
+Legacy code (kept for reference, NOT validated with the current model and with no measurements in this document):
+  app/run_split.sh + app/services/split_classifier.py + fpga/legacy_pynq_head/ implement a split where the extractor runs on the CPU (ONNX Runtime) and the head runs on the FPGA through a local HTTP server on PYNQ (head_server.py, antena_head.bit). That path loads a head-only bitstream, so the DPU is not available while it is loaded; the combined DPU + head bitstream of this work (antena-dpu-head) runs both at the same time.
+
+Firmware (only one PL design at a time; switched with xmutil, without rebooting):
+  /lib/firmware/xilinx/antena-dpu275/      DPU alone, 275/550 MHz
+  /lib/firmware/xilinx/antena-dpu-head/    DPU + head in the SAME bitstream (the one used throughout)
+  load:  sudo xmutil unloadapp; sudo xmutil loadapp antena-dpu-head
+
+
+--------------------------------------------------------------------------------
+3. HARDWARE: DPU AND HEAD ON FPGA
+--------------------------------------------------------------------------------
+Tools: Vivado/Vitis 2024.1. Vitis platform created headless (Vitis Python API with fake xlsclients/Xvfb; scripts in fpga/platform/, flow in docs/BUILD_PLATFORM.md); xpfm: kv260_ispMipiRx_vcu_DP.
+
+DPU B4096  [MEASURED]
+  300/600 MHz (DPU/2x clock): does NOT close timing, WNS = -0.051 ns  -> discarded
+  275/550 MHz: closes timing (WNS +0.052 ns DPU alone, +0.030 ns with the head; see section below)
+  B4096 fingerprint: 0x101000016010407 (unchanged -> the xmodels work without recompiling)
+  DPU latency (bench_dpu, 1 image): 35.6 ms at 275/550 (35.59 and 35.61 in two measurements)
+                                    31.17 ms with the stock design at 300/600
+                                    -> loss from lowering the clock: +14.2 %
+
+Head on FPGA (HLS kernel with AXI-lite interface)  [ESTIMATED by HLS synthesis]
+  latency 121-123 cycles = ~1.2 us at 100 MHz
+  kernel resources: 37 DSP, 18 BRAM, 11.7 k FF, 12.5 k LUT
+  kernel clock: 100 MHz (id=2); AXI base 0xA0020000 (the DPU at 0xA0010000)
+  register map: 0x00 control (bit0 start, bit1 done, bit2 idle)
+                0x20-0x33  5 int32 outputs (logit = value/1024)
+                0x40-0x77  14 input words (64 values of 7 bits = 448 bits;
+                           value*16, value k in bits [7k, 7k+6])
+  access from Python via /dev/mem (requires root)
+
+Utilization of the full design after implementation  [MEASURED, Vivado reports; vivado_summary.py]
+  Device: Zynq UltraScale+ of the K26 (117120 LUT, 234240 FF, 144 BRAM tile, 64 URAM, 1248 DSP).
+  Includes the platform (shell) in both cases.
+                     DPU alone (container_1)   DPU + head (container_2)   Difference (= the head)   HLS estimate
+    CLB LUTs         70969  (60.60 %)          77291  (65.99 %)           +6322  (+5.4 pt)         12.5 k
+    CLB Registers   135710  (57.94 %)         147032  (62.77 %)          +11322  (+4.8 pt)         11.7 k
+    Block RAM tile    94.5  (65.63 %)           103.5  (71.88 %)             +9  (+6.3 pt)         18 BRAM_18K = 9 tiles
+    URAM                56  (87.50 %)              56  (87.50 %)              0                    -
+    DSP                710  (56.89 %)             747  (59.86 %)            +37  (+3.0 pt)         37
+  Reading: the head costs +37 DSP and +9 BRAM tiles, exactly what HLS estimated; in FF
+  (+11.3 k) it also matches; in LUT it costs half (+6.3 k versus 12.5 k estimated).
+  The DPU dominates the device: 87.5 % of URAM and ~57-60 % of DSP/FF. The head fits without problem.
+  Post-implementation timing (WNS, critical path margin):
+    DPU alone (container_1):   WNS = +0.052 ns, WHS = +0.010 ns, TNS = 0, constraints met
+    DPU + head (container_2):  WNS = +0.030 ns, WHS = +0.009 ns, TNS = 0, constraints met
+    Very tight margin (30-52 ps): at 300/600 MHz it did not close (WNS -0.051 ns).
+    Reports used (in .../kria-vitis-platforms/kv260/overlays/examples/benchmark/binary_container_N/):
+      reports/link/imp/impl_1_full_util_routed.rpt
+      reports/link/imp/impl_1_kv260_ispMipiRx_vcu_DP_wrapper_timing_summary_routed.rpt
+  Clocks in the Clock Summary of the report (first lines): clk_pl_0 100 MHz and the platform ones
+    (clk_wiz): 50, 100, 200 and 300 MHz. The DPU ones (275/550 MHz) were not among the lines shown.
+    [PENDING] confirm the DPU clocks with a grep on the timing report.
+    [PARTIAL] the v++ command line of the link step (fpga/firmware/ip_layout.txt) sets
+    --clock.freqHz 275000000:DPUCZDX8G_1.aclk and 550000000:DPUCZDX8G_1.ap_clk_2; what is missing is seeing
+    it reflected in the Clock Summary of the timing report.
+
+Notes:
+  - The DPU clocks seem to be fixed inside the PL bitstream (the stock dtbo carries no
+    clock properties and works unchanged)  [DEDUCED, not demonstrated].
+  - The Kria USB hub chip can hang (the camera disappears, lsusb only shows root
+    hubs); fixed with a full power off and removing the 12 V supply for ~15 s.
+  - The camera loses its setting on reboot/reconnection:
+      v4l2-ctl -d /dev/video0 --set-ctrl=exposure_dynamic_framerate=0
+
+
+--------------------------------------------------------------------------------
+4. ACCURACY
+--------------------------------------------------------------------------------
+Test set: 681 images (images/test, ImageFolder): A 138, B 138, C 161, D 124, E 120.
+(All the accuracies below are an integer number of hits over these 681.)
+
+  Model / chain                                           Accuracy    Hits      Status
+  ------------------------------------------------------  ----------  --------  -----------
+  Float (PyTorch, unquantized)                            89.13 %     607/681   [MEASURED]
+  Plain PTQ (without fast_finetune)                       31.13 %     212/681   [MEASURED] useless
+  PTQ with fast_finetune (quantized model, simulated)     85.76 %     584/681   [MEASURED]
+  Student with vector quantized to 1/16 (PyTorch, sim)    89.43 %     609/681   [MEASURED]
+  Head on FPGA over stored embeddings                     89.43 %     609/681   [MEASURED]
+      (100 % class match with numpy in the 3000 samples of the benchmark)
+  REAL CHAIN ON THE KRIA (image -> DPU -> head)           85.61 %     583/681   [MEASURED]
+      - identical with the head on FPGA (split_dpu_fpga) and on CPU (split_dpu)
+      - same confusion matrix in both
+
+Reading:
+  * The real chain (583) reproduces the accuracy of the simulated quantized model (584) with
+just ONE image of difference. The FPGA does not lose accuracy with respect to numpy.
+  * INT8 quantization costs ~3.5 points (89.13 -> 85.61 %, 24 images). It is the
+    main accuracy cost of the whole system; it does not come from the head or the hardware.
+    Decision: it is documented as the normal cost of INT8 quantization (no attempt to recover it).
+    The test set is video captures; some are hard to tell apart even for a person,
+    and in real operation the system works well.
+  * The 89.43 % of PyTorch uses the extractor in float; it is not what runs on the board.
+  * The 1-image difference (584 vs 583) is compatible with the preprocessing: training
+    uses PIL (downscaling with smoothing) and the app uses cv2.resize INTER_LINEAR
+    on BGR; also the real DPU may differ from the simulator in roundings.
+
+Confusion matrix, real chain (rows = true class, columns = predicted)  [MEASURED]
+            A      B      C      D      E    recall   precision    F1
+    A     110      3      0     15     10    79.7 %    84.6 %    82.1 %
+    B       0    122      7      9      0    88.4 %    86.5 %    87.5 %
+    C       2     10    132     12      5    82.0 %    94.3 %    87.7 %
+    D       2      0      1    121      0    97.6 %    77.1 %    86.1 %
+    E      16      6      0      0     98    81.7 %    86.7 %    84.1 %
+  macro-F1 85.5 %; mean recall (balanced accuracy) 85.9 %; 98 errors in total  [CALCULATED]
+  Main confusions: E->A 16, A->D 15, C->D 12, A->E 10, C->B 10, B->D 9.
+  A and E are confused with each other (26 cases in total): the A antenna versus the empty hand.
+  D is over-predicted (precision 77 %): it absorbs errors from A, B and C.
+
+Quantization note: the DPU output is int8 with fix_point=3 (step 1/8); the app
+clips it to [0, 6] and rounds it to steps of 1/16 (the Vitis AI quantizer replaces the final
+ReLU6 with a ReLU, and the vector can exceed 6). The FPGA head receives those
+values in 7 bits.
+
+
+--------------------------------------------------------------------------------
+5. CLASSIFICATION SPEED (WITHOUT MEDIAPIPE)
+--------------------------------------------------------------------------------
+5.1 Extractor only, one crop                                           [MEASURED]
+    CPU, onnxruntime 1.23.2, float32 (bench_extractor_cpu.py, median of 10 passes)
+      1 thread : 4996 ms  (min 4989, p90 5001)
+      2 threads: 2602 ms  (min 2600, p90 2604)
+      3 threads: 1838 ms  (min 1828, p90 1840)
+      4 threads: 1443 ms  (min 1432, p90 1444)    <- CPU reference
+    DPU B4096 INT8 at 275/550 MHz: 35.6 ms        -> 40.7 times faster than the CPU (4 threads)
+    (the CPU runs float32 and the DPU INT8: it is not the same numerical precision)
+
+5.2 Head only (64 -> 32 -> 5), one vector                              [MEASURED]
+    (bench_head.py, 3000 random vectors; median)
+      CPU numpy (float64)                         103.7 us
+      packing 64 -> 14 words (Python)             216.2 us
+      FPGA, write 14 words + ap_start              62.3 us
+      FPGA, wait for ap_done (hardware)             5.1 us   (upper bound; HLS estimates 1.2 us)
+      FPGA, read 5 logits                          42.1 us
+      FPGA, total without packing                 109.5 us
+      FPGA, total with packing                    ~326 us   [CALCULATED]
+    The head on FPGA is NOT faster than numpy from Python: the bottleneck is register
+    access (/dev/mem, ~4-8 us per access) and the packing, not the computation (~20x faster
+    than numpy in the hardware itself). It is <1 % of the total time in any case.
+
+5.3 Breakdown of classify_batch() for one crop (profile_classifier.py)   [MEASURED]
+    300x300 BGR input crop, median of 100 passes, ms.
+                                          Original      Fast (patch)
+      Preprocessing + int8 quantization   13.43         4.47
+        (original: resize+normalize 9.14-9.27, quantize 4.2-4.3)
+      DPU (execute_async + wait)          36.0          36.0
+      Dequantize                           0.10          0.10
+      Head on FPGA                         0.62-0.67     0.64
+      Head on CPU (numpy)                  0.21          0.19-0.21
+      Softmax, dictionary, etc.            0.38-0.45     0.38-0.41
+      TOTAL, head on FPGA (fpga)          50.58-50.70    41.55-41.57
+      TOTAL, head on CPU  (split)         50.24          41.19
+    Improvement from the patch: ~9.0 ms (-18 %) in both. With the patch the DPU is 87 % of the time.
+
+5.4 In the app (DetectionLoop log, frames with a hand, medians)         [MEASURED]
+      Configuration                         batch_classify   p90     n     classif./s
+      C original (DPU + head FPGA)          53.7 ms          59.5    127   18.6
+      B original (DPU + head CPU)           53.5 ms          58.7    76    18.7
+      C with fast preprocessing             43.4 ms          45.3    250   23.0
+    B and C cannot be told apart in the app (0.2 ms << noise between frames). The rest of the
+    ~53.5 ms over the 41-50 ms of the lab is CPU shared with MediaPipe and the video.
+    Full frame with a hand: 179.8 ms (C), 181.1 ms (B) -> 169.6 ms with the patch (~5.9 FPS).
+    MediaPipe with a hand: ~112 ms (unchanged between configurations).
+      Without a hand: MediaPipe ~220 ms per frame. When the hand is (re)found: peaks of 320-345 ms.
+    MediaPipe is ~66 % of the cycle: the bottleneck of the full system.
+    cap.read() of the camera: mean ~31.7 ms (30 FPS).
+
+5.5 On real test-set images (eval_e2e.py, 681 images)                   [MEASURED]
+      classify_batch() per image: median 40.95 ms (head FPGA), 40.52 ms (head CPU)
+      p90 42.13 / 41.69 ms. Matches the lab breakdown.
+
+5.6 Estimates                                                           [ESTIMATED]
+    Full cycle with a hand if the classifier were on the CPU: ~110 + 1450 + 12 = ~1570 ms
+    versus ~170-180 ms: ~9 times slower, less than 1 FPS (probably worse, because
+    MediaPipe and the extractor would compete for the same 4 cores). Not measured.
+
+5.7 Web UI: demo stream and several hands (informal samples)       [MEASURED, informal]
+    Few samples taken by hand (curl on /video_feed_clean and sampling /api/status), not a
+    controlled benchmark. Kria, antena-dpu-head, DECOUPLE_VIDEO=1.
+    Demo mode (/video_feed_clean):
+      Before: the clean stream was only published once per detection (~5 FPS), while the main
+      stream ran at camera rate -> ~54 frames in 10 s (clean) vs ~266 (main).
+      After (services/unified_pipeline.py, static/js/app.js): the clean stream is encoded at
+      camera rate, and only while a client is requesting it -> 184-230 frames in 10 s
+      (~18-23 FPS) vs ~256 (main). The demo looks smooth.
+    Several hands (MAX_NUM_HANDS, MediaPipe on CPU; hand detection + landmarks time):
+      1 hand, MAX_NUM_HANDS=1 ............................ ~108-124 ms (video 26-29 FPS)
+      MAX_NUM_HANDS>=2, default behaviour ................. ~330-560 ms (detect_fps 2-3)
+        (MediaPipe re-runs the palm detector every frame while it tracks fewer hands than the max)
+      MAX_NUM_HANDS>=2 + HAND_DISCOVERY_PERIOD=1.0:
+        1 hand ~113-161 ms; 2 hands ~230-250 ms (one 449 ms outlier); video 16-21 FPS with 2 hands
+        MAX_NUM_HANDS=4 with 2 hands in front: ~250-280 ms
+      Cost is roughly ~100 ms per tracked hand. 3 or 4 real hands have NOT been measured.
+    Video/skeleton: with DECOUPLE_VIDEO=1 the skeleton is moved between detections with
+    optical flow and lags slightly behind the video (original behaviour, not changed by the
+    patches). With DECOUPLE_VIDEO=0 the skeleton is drawn on the same frame (aligned), but the
+    video runs at the detection rate (~5-7 FPS with one hand).
+    Classification of several hands (CLASSIFY_ALL_HANDS=1): every hand is classified, per-hand
+    results go in per_hand of /api/status, and one label per frame (best non-E) feeds the
+    sliding window. Not yet verified with 3-4 real hands.
+
+
+--------------------------------------------------------------------------------
+6. POWER AND ENERGY
+--------------------------------------------------------------------------------
+Sensor: /sys/class/hwmon/hwmon2/power1_input (ina260_u14), microwatts, WHOLE BOARD.
+
+6.1 Board power                                                         [MEASURED]
+      Idle (app stopped)                           4.96 W  (4.92 W in another session)
+      DPU + head on CPU  (app detecting)           ~6.45 W
+      DPU + head on FPGA (app detecting)           ~6.5-6.56 W
+      DPU alone, in a continuous loop (bench_dpu)  ~7.9 W  (7.92 and 7.89)
+      CPU alone, float32 extractor in a loop, 4 t. 6.10 W  (std 0.15 W, 288 samples)
+    B versus C (0.1 W): inconclusive; the measurements of one same configuration varied
+    more than that between repetitions depending on how much the app was detecting (one
+    measurement of B at 6.05 W was discarded because it was not detecting continuously).
+    Power has not been measured with the fast preprocessing.
+
+6.2 Energy per extractor inference (whole board, hwmon)                 [CALCULATED]
+      CPU: idle 4.92 W -> 6.10 W under load (+1.18 W); 1450 ms per inference
+           incremental 1706 mJ; with idle included 8843 mJ
+      DPU: +2.94 W (7.9 - 4.96) x 35.6 ms = ~105 mJ incremental; ~281 mJ with idle
+      CPU/DPU ratio: 16.3 times in incremental energy; ~31 times with idle.
+    The CPU draws less power (+1.18 W versus +2.94 W) but takes 40 times longer: it spends
+    more energy per inference.
+
+
+--------------------------------------------------------------------------------
+7. OPTIMIZATION: FAST PREPROCESSING (services/dpu_classifier.py)
+--------------------------------------------------------------------------------
+Problem: preprocessing did resize (uint8) -> crop -> BGR2RGB -> float32 -> normalize
+-> transpose -> (in _forward) transpose again -> *scale -> rint -> clip -> int8, and
+took 13.4 ms on the ARM cores (26 % of the classification).
+Solution: each pixel only depends on its value (0-255) and its channel, so everything
+boils down to a uint8 -> int8 table of 256x3 that is applied with cv2.LUT after the resize and
+the crop in uint8.
+  - Result IDENTICAL bit by bit to the original (tested with 5 crop sizes and 3
+    variants of the IMAGENET constants); also the app checks it on first use and
+    disables itself if it does not match.
+  - Applied in the base class DPUObjectClassifier: it serves dpu, split_dpu and split_dpu_fpga.
+  - FAST_PREPROCESS=0 goes back to the original path (useful to compare).
+  - Gain: 13.43 -> 4.47 ms (-9 ms) in the lab; 53.7 -> 43.4 ms in the app (-19 %).
+  - What remains: mostly cv2.resize on the ARM cores.
+  - The optimization is already integrated in app/services/dpu_classifier.py of this repository.
+
+
+--------------------------------------------------------------------------------
+8. CONCLUSIONS FOR THE PRESENTATION
+--------------------------------------------------------------------------------
+  1. The DPU provides the speed: 1450 ms -> 35.6 ms per inference (40x), and about 16
+     times less incremental energy per inference than the CPU.
+  2. DPU and custom logic coexist in ONE bitstream and in the same process (without
+     rebooting); the full chain works live in the app.
+  3. The head on FPGA is correct (same classes as numpy, same test accuracy) but not
+     faster than numpy from Python (110-326 us versus 104 us) and it is <1 % of the time.
+     The value of the custom FPGA here is integration, not performance. To make it
+     win, a C driver, DMA or batch processing would be needed.
+  4. Moving the head to the FPGA changes neither the time (0.2-0.4 ms) nor the accuracy of the app.
+  5. The real accuracy cost is the INT8 quantization of the extractor (89.13 -> 85.61 %).
+  6. Optimizing the CPU around the DPU paid off more than touching the head: -9 ms (-18 %).
+  7. In the full system MediaPipe on the CPU dominates (~112 ms, 66 % of the cycle): classifying
+     is no longer the bottleneck; the next jump would be running MediaPipe and classification
+     in parallel.
+
+
+--------------------------------------------------------------------------------
+9. LIMITATIONS AND CARE WHEN QUOTING THE NUMBERS
+--------------------------------------------------------------------------------
+  - The CPU/DPU comparison is float32 versus INT8 (different numerical precision).
+  - Power is of the whole board, not of the chip; always compare increment with increment.
+  - The 105 mJ of the DPU come from a measurement with bench_dpu in a loop; the 1706 mJ of the CPU, from
+    bench_power_cpu.py. Energy of the full app or with the patch has not been measured.
+  - The head latency in hardware (1.2 us) is a synthesis estimate; what was measured
+    is <= 5.1 us (includes polling).
+  - The DPU runs at 275/550 MHz (not 300/600): it is 14 % slower than the stock design.
+  - The Kria accuracy is measured with cv2 (like the app); training used PIL.
+  - "CPU + custom FPGA" is a derived figure, not measured as a whole.
+  - The app timings depend on whether there is a hand in front (without a hand the frame is not classified).
+  - Section 5.7 (demo stream, several hands) comes from a few hand-taken samples, not a benchmark;
+    the multi-hand discovery logic was only verified with real hands up to 2.
+
+
+
+--------------------------------------------------------------------------------
+10. FILES AND COMMANDS TO REPRODUCE
+--------------------------------------------------------------------------------
+On the Kria (app stopped, antena-dpu-head firmware loaded; ~/antenas, venv hand_demo_venv):
+  bench_dpu.py               sudo -E $(which python) bench_dpu.py compiled/b4096_cnx_ft/b4096_cnx_ft.xmodel 50
+  head_mmio.py               validation of the head on FPGA (89.43 %, 0.356 ms/vector with Python)
+  bench_head.py              sudo -E $(which python) bench_head.py --weights compiled/b4096_cnx_ft/head_weights.npz --base 0xa0020000
+  bench_extractor_cpu.py     ~/hand_demo_venv/bin/python bench_extractor_cpu.py extractor_cnx.onnx
+  bench_power_cpu.py         ~/hand_demo_venv/bin/python bench_power_cpu.py extractor_cnx.onnx
+  profile_classifier.py      sudo -E $(which python) profile_classifier.py --backend fpga   (or split)
+                             FAST_PREPROCESS=0 ... for the original path
+  eval_e2e.py                sudo -E $(which python) eval_e2e.py --data ~/antenas_test/test --backend fpga --out ~/preds_fpga.csv
+  the app                    bash run_split_dpu_fpga.sh   /   MODEL=compiled/b4096_cnx_ft/b4096_cnx_ft.xmodel bash run_split_dpu.sh
+                             several hands: MAX_NUM_HANDS=3 CLASSIFY_ALL_HANDS=1 ASYNC_CLASSIFY=1 HAND_DISCOVERY_PERIOD=1.0 bash run_split_dpu_fpga.sh
+  sampling the UI            curl -s localhost:8000/api/status   (fps, detect_fps, inference_ms, batch_inference_ms, num_hands)
+On the cluster (training/, fpga/):
+  export_onnx_cnx.py         exports the extractor to ONNX (embed_cnx/extractor_cnx.onnx, ~200 MB)
+  dump_embeddings_cnx.py     PyTorch embeddings and logits of the test set
+  build_hls_krnl.py, kernel.xml, gen_head_xo.tcl, prj_config_1dpu_head   building the head as a kernel
+Saved predictions (CSV, one row per image): ~/preds_fpga.csv, ~/preds_split.csv
+(see docs/REPRODUCE.md for the complete flow)
+
+
+
+--------------------------------------------------------------------------------
+11. PENDING AND DECISIONS
+--------------------------------------------------------------------------------
+Decided (not done):
+  - Recovering accuracy lost to quantization: documented as the normal cost of INT8.
+  - Repeating the B versus C power measurement: B and C differ by ~0.4 ms per classification
+    (negligible); it is not considered a priority.
+  - Comparison with the original system on Jetson: there are no measured times (only from
+    memory), so no figures are included.
+Pending:
+  - Confirm the DPU clocks (275/550 MHz) in the Clock Summary of the timing report.
+  - Clarify the WNS of the DPU alone (+0.052 ns vs the earlier note +0.030 ns).
+  - Summary/presentation with the tables of this document.

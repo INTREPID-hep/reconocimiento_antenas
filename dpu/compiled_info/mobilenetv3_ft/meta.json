@@ -1,0 +1,12 @@
+{
+  "model_name": "mobilenet_v3_large",
+  "class_names": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
+  "image_size": 224,
+  "head": "mlp"
+}
