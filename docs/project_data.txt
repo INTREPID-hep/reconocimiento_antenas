@@ -367,3 +367,6 @@ Pending:
   - Confirm the DPU clocks (275/550 MHz) in the Clock Summary of the timing report.
   - Clarify the WNS of the DPU alone (+0.052 ns vs the earlier note +0.030 ns).
   - Summary/presentation with the tables of this document.
+  - Move MediaPipe Hands (palm detector and landmarks) from the CPU to the DPU as well. It is 
+    currently ~66 % of the ~170 ms cycle, and public projects on other boards report large speed-ups, 
+    but this has not been measured on the Kria and its accuracy after quantization would need to be checked.
