@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div>
+        <h1>Kria KV260 · MediaPipe Hands</h1>
+        <p>
+          MJPEG stream from FastAPI · landmarks · object detection.
+        </p>
+      </div>
+
+      <!-- Mode selector tabs -->
+      <div class="mode-tabs">
+        <button class="mode-btn{% if current_mode == 'raw' %} active{% endif %}" data-mode="raw">
+          📷 Camera only
+        </button>
+        <button class="mode-btn{% if current_mode == 'landmarks' %} active{% endif %}" data-mode="landmarks">
+          ✋ Landmarks
+        </button>
+        <button class="mode-btn{% if current_mode == 'detection' %} active{% endif %}" data-mode="detection">
+          🔍 Detection
+        </button>
+        <span class="tabs-separator"></span>
+        <button id="pauseBtn" class="mode-btn" title="Pause / Resume">
+          ⏸ Pause
+        </button>
+        <label class="crop-box-toggle" title="Show the crop box on the video">
+          <input type="checkbox" id="cropBoxToggle">
+          <span>📐 Crop box</span>
+        </label>
+        <button id="demoBtn" class="mode-btn" title="Fullscreen demo mode">
+          🖥 Demo
+        </button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="left-column">
+        <!-- Video panel -->
+        <div class="panel video-panel">
+          <div class="panel-header">
+            <h2>Video</h2>
+            <span id="streamState" class="badge">Connecting…</span>
+          </div>
+          <div class="video-wrap" id="videoWrap">
+            <img id="videoFeed" src="/video_feed" alt="Video stream">
+            <!-- Spinner overlay (model loading) -->
+            <div id="spinnerOverlay" class="spinner-overlay" style="display:none">
+              <div class="spinner"></div>
+              <span class="spinner-text">Loading model…</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crop debug panel (detection mode only) -->
+        <div id="cropPanel" class="panel crop-panel" style="display:none">
+          <div class="panel-header">
+            <h2>Crop → Classifier</h2>
+            <span class="badge">Debug</span>
+          </div>
+          <div class="video-wrap">
+            <img id="cropFeed" alt="Crop debug stream">
+          </div>
+        </div>
+      </div>
+
+      <!-- Side panel -->
+      <aside class="panel side-panel">
+        <div class="panel-header">
+          <h2>Status</h2>
+          <span id="modeLabel" class="badge mode-badge">{{ current_mode }}</span>
+        </div>
+
+        <!-- Model selector (detection mode only) -->
+        <div id="modelSection" class="section-block" style="display:none">
+          <h3>Model</h3>
+          <select id="modelSelect" class="model-select">
+            {% for m in models %}
+            <option value="{{ m.path }}"
+              {% if m.path == current_model %}selected{% endif %}>
+              {{ m.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Confirmed detection (detection mode only) -->
+        <div id="detectionHero" class="section-block detection-hero-block" style="display:none">
+          <h3>Confirmed category</h3>
+          <div id="confirmedLabel" class="detection-hero">---</div>
+          <div id="confirmedSub" class="detection-sub">sliding window (10 frames, &gt;50 %)</div>
+        </div>
+
+        <!-- Common stats -->
+        <dl class="stats">
+          <div class="stat-row">
+            <dt>FPS</dt>
+            <dd id="fpsValue">-</dd>
+          </div>
+          <div class="stat-row" id="inferenceRow">
+            <dt>Inference</dt>
+            <dd id="inferenceValue">-</dd>
+          </div>
+          <div class="stat-row" id="classifierRow" style="display:none">
+            <dt>Batch inference</dt>
+            <dd id="classifierValue">-</dd>
+          </div>
+          <div class="stat-row" id="handsRow">
+            <dt>Hands</dt>
+            <dd id="handsValue">-</dd>
+          </div>
+          <div class="stat-row">
+            <dt>Frame ID</dt>
+            <dd id="frameValue">-</dd>
+          </div>
+        </dl>
+
+        <!-- Gestures (landmarks mode) -->
+        <div id="gestureSection" class="section-block">
+          <h3>Detected gestures</h3>
+          <ul id="gestureList" class="gesture-list">
+            <li>No data yet.</li>
+          </ul>
+        </div>
+
+        <!-- Per-hand detections (detection mode) -->
+        <div id="handDetectionSection" class="section-block" style="display:none">
+          <h3>Detections per hand</h3>
+          <ul id="handList" class="gesture-list">
+            <li>No data yet.</li>
+          </ul>
+        </div>
+
+        <!-- Window history (detection mode) -->
+        <div id="windowSection" class="section-block" style="display:none">
+          <h3>Window history</h3>
+          <div id="windowHistory" class="window-history">-</div>
+        </div>
+
+        <!-- Errors -->
+        <div class="section-block">
+          <h3>Errors</h3>
+          <pre id="errorBox" class="error-box">No errors.</pre>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- ===== Fullscreen demo overlay ===== -->
+  <div id="demoOverlay" class="demo-overlay" style="display:none">
+    <!-- Left: video stream -->
+    <div class="demo-left">
+      <img id="demoFeed" class="demo-feed" alt="Demo stream">
+      <div id="demoLabel" class="demo-label"></div>
+    </div>
+    <!-- Right: inference info panel -->
+    <div class="demo-right" id="demoRight" data-use-header-image="true">
+      <!-- Header image (shown when data-use-header-image="true") -->
+      <div class="demo-right-header-img-wrap">
+        <img class="demo-right-header-img" src="/static/images/head.png" alt="Header">
+      </div>
+      <!-- Original title/subtitle (shown when data-use-header-image="false") -->
+      <h1 class="demo-right-title" style="display:none">Real-time inference on embedded devices</h1>
+      <h1 class="demo-right-title" style="display:none"><span class="demo-right-highlight">(edge computing)</span></h1>
+      <p class="demo-right-subtitle" style="display:none"><em>On-device</em> detection, no connection needed. Local processing.</p>
+      <div class="demo-right-img-wrap">
+        <img id="demoCategoryImg" class="demo-category-img" alt="" style="display:none">
+      </div>
+    </div>
+    <!-- Exit button (hidden, shows on corner hover) -->
+    <div id="demoExitZone" class="demo-exit-zone">
+      <button id="demoExitBtn" class="demo-exit-btn" title="Exit demo (ESC)">✕</button>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

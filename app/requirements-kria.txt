@@ -1,0 +1,12 @@
+# Dependencies of the Kria venv (hand_demo_venv). Does NOT include torch.
+# mediapipe==0.10.14 and opencv-python are already there if you ran setup_venv.sh.
+python-dotenv>=1.0,<2.0
+fastapi>=0.115,<1.0
+uvicorn>=0.32,<1.0
+jinja2>=3.1,<4.0
+aiofiles>=24.1,<25.0
+python-multipart>=0.0.18,<1.0
+numpy>=1.26,<2.0
+protobuf>=4.25,<6.0
+opencv-python
+mediapipe==0.10.14
