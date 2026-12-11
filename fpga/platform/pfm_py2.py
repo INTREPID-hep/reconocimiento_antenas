@@ -1,0 +1,12 @@
+import vitis, os
+ws = os.path.expanduser("~/vitis_ws_pfm")
+boot = os.path.expanduser("~/pfm_boot")
+client = vitis.create_client()
+client.set_workspace(path=ws)
+p = client.get_component(name="kv260_ispMipiRx_vcu_DP")
+d = p.get_domain(name="smp_linux")
+print("metodos:", [m for m in dir(d) if not m.startswith("_")])
+print("bif:", d.generate_bif())
+print("boot:", d.set_boot_dir(path=boot))
+print("build:", p.build())
+vitis.dispose()

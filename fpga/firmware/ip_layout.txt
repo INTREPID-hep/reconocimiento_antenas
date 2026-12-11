@@ -1,0 +1,48 @@
+   Version:                2.16.0
+   Kernels:                antena_head_krnl, DPUCZDX8G
+   Signature:              
+   Content:                Bitstream
+   UUID (xclbin):          1e4b1b0b-2c77-7b61-8323-54cdf1d66533
+   Sections:               BITSTREAM, MEM_TOPOLOGY, IP_LAYOUT, CONNECTIVITY, 
+                           BUILD_METADATA, EMBEDDED_METADATA, SYSTEM_METADATA, 
+                           GROUP_CONNECTIVITY, GROUP_TOPOLOGY
+==============================================================================
+Hardware Platform (Shell) Information
+--
+==============================================================================
+Kernel: antena_head_krnl
+
+Definition
+----------
+   Signature: antena_head_krnl (int* out_r, uint* in_r)
+
+Ports
+-----
+   Port:          s_axi_control
+   Mode:          slave
+   Range (bytes): 0x1000
+   Data Width:    32 bits
+   Port Type:     addressable
+--
+   Version:       2024.1 - 2024-05-20-23:21:20 (SW BUILD: 5074859)
+   Command Line:  v++ --advanced.misc :solution_name=link --advanced.param compiler.addOutputTypes=hw_export --clock.freqHz 275000000:DPUCZDX8G_1.aclk --clock.freqHz 550000000:DPUCZDX8G_1.ap_clk_2 --clock.id 2:head_1.ap_clk --config prj_conf/prj_config_1dpu_head --connectivity.nk antena_head_krnl:1:head_1 --connectivity.sp DPUCZDX8G_1.M_AXI_GP0:HPC1 --connectivity.sp DPUCZDX8G_1.M_AXI_HP0:HP1 --connectivity.sp DPUCZDX8G_1.M_AXI_HP2:HP3 --input_files binary_container_1/dpu.xo --input_files binary_container_2/antena_head_krnl.xo --link --log_dir binary_container_2/logs --optimize 0 --output binary_container_2/dpu_head.xclbin --platform <PLATAFORMA>/kv260_ispMipiRx_vcu_DP.xpfm --remote_ip_cache binary_container_2/ip_cache --report_level 0 --save-temps --target hw --temp_dir binary_container_2 --vivado.prop run.impl_1.strategy=Performance_NetDelay_low 
+   Options:       --advanced.misc :solution_name=link
+                  --advanced.param compiler.addOutputTypes=hw_export
+                  --clock.freqHz 275000000:DPUCZDX8G_1.aclk
+                  --clock.freqHz 550000000:DPUCZDX8G_1.ap_clk_2
+                  --clock.id 2:head_1.ap_clk
+                  --config prj_conf/prj_config_1dpu_head
+                  --connectivity.nk antena_head_krnl:1:head_1
+                  --connectivity.sp DPUCZDX8G_1.M_AXI_GP0:HPC1
+                  --connectivity.sp DPUCZDX8G_1.M_AXI_HP0:HP1
+                  --connectivity.sp DPUCZDX8G_1.M_AXI_HP2:HP3
+                  --input_files binary_container_1/dpu.xo
+                  --input_files binary_container_2/antena_head_krnl.xo
+                  --link
+                  --log_dir binary_container_2/logs
+                  --optimize 0
+                  --output binary_container_2/dpu_head.xclbin
+                  --platform <PLATAFORMA>/kv260_ispMipiRx_vcu_DP.xpfm
+                  --remote_ip_cache binary_container_2/ip_cache
+                  --report_level 0
+                  --save-temps

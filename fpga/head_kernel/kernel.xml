@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 64->32->5 head kernel (hls4ml). AXI-lite only. Registers (xantena_head_krnl_hw.h):
+       0x00 control (ap_start/done/idle) | 0x20..0x3f out_r[5] (logits int32, /1024) | 0x40..0x7f in_r[14] -->
+<root versionMajor="1" versionMinor="6">
+  <kernel name="antena_head_krnl" language="ip_c" vlnv="xilinx.com:hls:antena_head_krnl:1.0" attributes="" preferredWorkGroupSizeMultiple="0" workGroupSize="1" interrupt="false" hwControlProtocol="ap_ctrl_hs">
+    <ports>
+      <port name="s_axi_control" mode="slave" range="0x1000" dataWidth="32" portType="addressable" base="0x0"/>
+    </ports>
+    <args>
+      <arg name="out_r" addressQualifier="0" id="0" port="s_axi_control" size="0x14" offset="0x20" type="int*" hostOffset="0x0" hostSize="0x14"/>
+      <arg name="in_r"  addressQualifier="0" id="1" port="s_axi_control" size="0x38" offset="0x40" type="uint*" hostOffset="0x0" hostSize="0x38"/>
+    </args>
+  </kernel>
+</root>

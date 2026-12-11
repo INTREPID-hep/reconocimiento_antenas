@@ -1,0 +1,19 @@
+# Same as prj_config_1dpu (DPU at 275/550 MHz) + the head as a second kernel.
+[clock]
+freqHz=275000000:DPUCZDX8G_1.aclk
+freqHz=550000000:DPUCZDX8G_1.ap_clk_2
+# the head runs on the 100 MHz platform clock (index 2); if v++ rejects it, use freqHz=100000000:head_1.ap_clk
+id=2:head_1.ap_clk
+
+[connectivity]
+nk=antena_head_krnl:1:head_1
+sp=DPUCZDX8G_1.M_AXI_GP0:HPC1
+sp=DPUCZDX8G_1.M_AXI_HP0:HP1
+sp=DPUCZDX8G_1.M_AXI_HP2:HP3
+
+[advanced]
+misc=:solution_name=link
+param=compiler.addOutputTypes=hw_export
+
+[vivado]
+prop=run.impl_1.strategy=Performance_NetDelay_low

@@ -1,0 +1,4 @@
+all:
+{
+	antena-dpu-head.bit
+}
