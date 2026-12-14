@@ -1,4 +1,4 @@
 #!/bin/bash
-#  generates SHA256SUMS of the files in a folder.
-#   cd folder_with_the_assets && bash /path/to/repo/scripts/make_sha256sums.sh
-sha256sum -- * | grep -v SHA256SUMS | tee SHA256SUMS
+# Generates SHA256SUMS of all the files of the assets folder (recursive).
+#   cd antenas-kria_assets && bash /path/to/repo/scripts/make_sha256sums.sh
+find . -type f ! -name SHA256SUMS -exec sha256sum {} + | sort -k2 | tee SHA256SUMS
