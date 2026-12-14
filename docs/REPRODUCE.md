@@ -76,7 +76,7 @@ v++ --link --target hw --platform kv260_ispMipiRx_vcu_DP.xpfm \
 
 with `fpga/head_kernel/prj_config_1dpu_head` (DPU clocks, head on the 100 MHz clock id=2, memory ports, `Performance_NetDelay_low` strategy). Result in `fpga/firmware/`: `ip_layout.txt` (DPU at `0xA0010000`, head at `0xA0020000`), `wns.txt`, `arch.json`. Utilization and timing summary: `python3 fpga/vivado_summary.py <binary_container_N>` (reports in `…/reports/link/imp/`).
 
-With the `.xclbin`/`.bit`/`.hwh` the `antena-dpu-head` application folder (`pl.dtbo`, `shell.json`, `.bin`) is created and installed in `/lib/firmware/xilinx/` (`scripts/install_firmware.sh`).
+With the `.xclbin`/`.bit`/`.hwh` the `antena-dpu-head` application folder (`antena-dpu-head.bin`, `.dtbo`, `.xclbin` and `shell.json`) is created and installed in `/lib/firmware/xilinx/` (`scripts/install_firmware.sh`).
 
 ## 6. Measurements on the Kria (app stopped, `antena-dpu-head` firmware loaded; folder `~/antenas`, venv `~/hand_demo_venv`)
 
