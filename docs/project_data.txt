@@ -8,6 +8,7 @@ RELIABILITY LEGEND
   [CALCULATED] comes from arithmetic on measured data
   [ESTIMATED]  estimate (HLS, synthesis) or assumption; not verified on hardware
   [DEDUCED]    reasoned, not demonstrated
+  [REPORTED]   stated by the author, not measured in this repository
 
 
 --------------------------------------------------------------------------------
@@ -99,10 +100,12 @@ Utilization of the full design after implementation  [MEASURED, Vivado reports; 
       reports/link/imp/impl_1_kv260_ispMipiRx_vcu_DP_wrapper_timing_summary_routed.rpt
   Clocks in the Clock Summary of the report (first lines): clk_pl_0 100 MHz and the platform ones
     (clk_wiz): 50, 100, 200 and 300 MHz. The DPU ones (275/550 MHz) were not among the lines shown.
-    [PENDING] confirm the DPU clocks with a grep on the timing report.
-    [PARTIAL] the v++ command line of the link step (fpga/firmware/ip_layout.txt) sets
-    --clock.freqHz 275000000:DPUCZDX8G_1.aclk and 550000000:DPUCZDX8G_1.ap_clk_2; what is missing is seeing
-    it reflected in the Clock Summary of the timing report.
+    [MEASURED] the Clock Summary of both timing reports (binary_container_1 and _2, lines 164-165) lists
+    clk_out1_..._clk_wiz_1 at 3.636 ns = 275.000 MHz and clk_out2_..._clk_wiz_1 at 1.818 ns = 550.000 MHz: the DPU clocks.
+
+[MEASURED] confirmed in the "Design Timing Summary" of both reports (line 142): container_1 WNS +0.052 / WHS +0.010 ns,
+    container_2 WNS +0.030 / WHS +0.009 ns, TNS 0 and no failing endpoints in both. The earlier +0.030 ns for the DPU alone
+    was the value of container_2 (DPU + head).
 
 Notes:
   - The DPU clocks seem to be fixed inside the PL bitstream (the stock dtbo carries no
@@ -248,6 +251,39 @@ values in 7 bits.
     results go in per_hand of /api/status, and one label per frame (best non-E) feeds the
     sliding window. Not yet verified with 3-4 real hands.
 
+5.8 Earlier models: whole model on the DPU (bench_dpu.py, eval_e2e.py --backend dpu)   [MEASURED 2026-12-14]
+      Compiled model     DPU (batch 1)  classify_batch  Accuracy (681 test images)  Notes
+      b4096_ft           5.03 ms        9.54 ms         85.61 % (583/681)           MobileNetV3-Large, whole model, classifier inside (head: mlp)
+      b4096_r50          13.14 ms       17.69 ms        85.76 % (584/681)           ResNet-50
+      b4096_cnx_ft       35.71 ms       ~41 ms          85.61 % (583/681)           ConvNeXt-S extractor + head: the final system
+      b4096_embed        13.12 ms       -               -                           extractor of an earlier phase (not evaluated)
+      b4096_cnx_s        35.71 ms       -               -                           ConvNeXt-S before the final fine-tune (not evaluated)
+      
+    DPU latency = only the network on the DPU. classify_batch = preprocessing + DPU + rest, per image (eval_e2e.py).
+    Per-class recall, MobileNetV3 / ResNet-50 / ConvNeXt (final): A 84.8 / 89.9 / 79.7 %, B 84.8 / 94.2 / 88.4 %,
+    C 85.7 / 79.5 / 82.0 %, D 93.5 / 92.7 / 97.6 %, E 79.2 / 72.5 / 81.7 %.
+    On this offline test set the three evaluated models are equivalent in accuracy; the MobileNetV3 is ~4x faster per image.
+    Whole model on the DPU = no head on the FPGA: the split (DPU extractor + head on custom logic) exists only for ConvNeXt.
+    Reason for choosing ConvNeXt [REPORTED]:
+    with the MobileNetV3 the live predictions were unstable (they jump between classes, especially class A), so it looked worse
+    in real use although its accuracy on the 681 test images is the same (85.61 %). The speed is not the reason: with MediaPipe at
+    ~115 ms per cycle the app does not look faster with a ~10 ms classifier (cycle ~135 ms instead of ~170 ms; estimate).
+    To run one of them in the app (backend dpu, firmware antena-dpu-head loaded, app stopped):
+      CLASSIFIER_BACKEND=dpu DEFAULT_MODEL_PATH=compiled/b4096_ft/b4096_ft.xmodel DECOUPLE_VIDEO=1 BATCH_SIZE=1 WINDOW_SIZE=3 sudo -E ~/hand_demo_venv/bin/python main.py
+    (do not use run_kria.sh: it loads the stock firmware, whose fingerprint does not match these xmodels). The web selector only
+    swaps models of the same type: the whole-model xmodels are rejected by the split backends.
+ 
+5.9 Comparison with the Jetson on isolated images (upstream METRICS.md)       [MEASURED on the Jetson by the upstream authors; Kria figure measured here]
+      One 300x300 crop, whole classifier including preprocessing, batch 1:
+        Jetson Orin, GPU (CUDA, JetPack 6.1, PyTorch 2.5), ConvNeXt-S ....... 35.7 ms  (median of 10 runs after 3 warm-up)
+        Kria KV260, DPU + head (INT8), ConvNeXt-S ........................... 41.6 ms  (classify_batch, median of 100, fast preprocessing)
+      The Jetson improves with batch 8 (24.4 ms per image, -32 %). On the Kria the time per image goes from ~41.5 ms
+      (batch 1) to ~40 ms (larger batch), about -4 % [MEASURED]: the DPU executes one image at a time, so batching hardly helps.
+      NOT to improve the time per image on the Kria: this is deduced from the code (_forward runs the DPU once per image),
+      NOT measured (bench_batch.py is prepared for it, see section 10).
+      Not comparable / missing: accuracy (Jetson 86.16 % on 549 validation images, chosen checkpoint on that same set;
+      Kria 85.61 % on 681 test images), power and energy of the Jetson (not measured), nvpmodel power mode of the Jetson
+      (not recorded), and the whole app on the Jetson (no measurement exists).
 
 --------------------------------------------------------------------------------
 6. POWER AND ENERGY
@@ -327,6 +363,9 @@ the crop in uint8.
   - The app timings depend on whether there is a hand in front (without a hand the frame is not classified).
   - Section 5.7 (demo stream, several hands) comes from a few hand-taken samples, not a benchmark;
     the multi-hand discovery logic was only verified with real hands up to 2.
+  - Section 5.8: the offline test (video captures, 681 images) does not separate MobileNetV3, ResNet-50 and ConvNeXt, while in the
+  live app the difference is visible (reported). The accuracy there is not a measure of the live behaviour.
+
 
 
 
@@ -335,6 +374,7 @@ the crop in uint8.
 --------------------------------------------------------------------------------
 On the Kria (app stopped, antena-dpu-head firmware loaded; ~/antenas, venv hand_demo_venv):
   bench_dpu.py               sudo -E $(which python) bench_dpu.py compiled/b4096_cnx_ft/b4096_cnx_ft.xmodel 50
+                             all the compiled models: for m in compiled/*/*.xmodel; do echo "== $m"; sudo -E $(which python) bench_dpu.py $m 50 2>&1 | grep -i -E "latency|fingerprint fail|error" | head -2; done
   head_mmio.py               validation of the head on FPGA (89.43 %, 0.356 ms/vector with Python)
   bench_head.py              sudo -E $(which python) bench_head.py --weights compiled/b4096_cnx_ft/head_weights.npz --base 0xa0020000
   bench_extractor_cpu.py     ~/hand_demo_venv/bin/python bench_extractor_cpu.py extractor_cnx.onnx
@@ -342,6 +382,8 @@ On the Kria (app stopped, antena-dpu-head firmware loaded; ~/antenas, venv hand_
   profile_classifier.py      sudo -E $(which python) profile_classifier.py --backend fpga   (or split)
                              FAST_PREPROCESS=0 ... for the original path
   eval_e2e.py                sudo -E $(which python) eval_e2e.py --data ~/antenas_test/test --backend fpga --out ~/preds_fpga.csv
+                             whole model on the DPU: ... --backend dpu --model compiled/b4096_ft/b4096_ft.xmodel --out ~/preds_b4096_ft.csv
+  bench_batch.py             sudo -E $(which python) bench_batch.py --backend fpga      (time per image with 1, 2, 4 and 8 crops; not run yet)
   the app                    bash run_split_dpu_fpga.sh   /   MODEL=compiled/b4096_cnx_ft/b4096_cnx_ft.xmodel bash run_split_dpu.sh
                              several hands: MAX_NUM_HANDS=3 CLASSIFY_ALL_HANDS=1 ASYNC_CLASSIFY=1 HAND_DISCOVERY_PERIOD=1.0 bash run_split_dpu_fpga.sh
   sampling the UI            curl -s localhost:8000/api/status   (fps, detect_fps, inference_ms, batch_inference_ms, num_hands)
@@ -359,14 +401,13 @@ Saved predictions (CSV, one row per image): ~/preds_fpga.csv, ~/preds_split.csv
 --------------------------------------------------------------------------------
 Decided (not done):
   - Recovering accuracy lost to quantization: documented as the normal cost of INT8.
-  - Repeating the B versus C power measurement: B and C differ by ~0.4 ms per classification
-    (negligible); it is not considered a priority.
   - Comparison with the original system on Jetson: there are no measured times (only from
     memory), so no figures are included.
+  - Comparison with the original system on Jetson: the upstream METRICS.md only has isolated-image
+    numbers (ConvNeXt-S 35.7 ms batch 1 on the Orin GPU, val_acc 0.8616); there is no
+    measurement of the whole app on the Jetson, so no app-level comparison is included.
 Pending:
-  - Confirm the DPU clocks (275/550 MHz) in the Clock Summary of the timing report.
-  - Clarify the WNS of the DPU alone (+0.052 ns vs the earlier note +0.030 ns).
-  - Summary/presentation with the tables of this document.
-  - Move MediaPipe Hands (palm detector and landmarks) from the CPU to the DPU as well. It is 
-    currently ~66 % of the ~170 ms cycle, and public projects on other boards report large speed-ups, 
-    but this has not been measured on the Kria and its accuracy after quantization would need to be checked.
+  - Quantify the live instability of the earlier models with live-captured crops (app /capture page, then eval_e2e.py).
+  - Measure 3-4 real hands (MAX_NUM_HANDS, CLASSIFY_ALL_HANDS, HAND_DISCOVERY_PERIOD) and decide
+    whether to change the defaults of run_split_dpu*.sh (currently 1 hand, options off).
+
