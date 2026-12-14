@@ -7,7 +7,7 @@ Distributed internally.
 | File | Destination | What for | SHA-256 |
 |---|---|---|---|
 | `b4096_cnx_ft.xmodel` | `~/antenas/compiled/b4096_cnx_ft/` | ConvNeXt-S extractor quantized to INT8 for the DPU B4096 | `9ec7b73cde43eb401e90e57e00c27ec2739cf3b459043a880e7d55f48d288086` |
-| `antena-dpu-head_firmware.tgz` | `/lib/firmware/xilinx/antena-dpu-head/` (with `scripts/install_firmware.sh`) | Application folder of the DPU + head bitstream (`.bin`, `pl.dtbo`, `shell.json`) | `e0e8b37f526da8bd6124265ca7228ade714da8dd26146dd703d254d45d789290` |
+| `antena-dpu-head_firmware.tgz` | `/lib/firmware/xilinx/antena-dpu-head/` (with `scripts/install_firmware.sh`) | Application folder of the DPU + head bitstream (`antena-dpu-head.bin`, `antena-dpu-head.dtbo`, `antena-dpu-head.xclbin`, `shell.json`) | `e0e8b37f526da8bd6124265ca7228ade714da8dd26146dd703d254d45d789290` |
 
 ## Optional
 
