@@ -10,7 +10,7 @@ Layout `images/{train,val,test}/{A,B,C,D,E}/*.jpg` (ImageFolder). File names `CL
 
 ## 1. Teacher and student (cluster / PC with PyTorch)
 
-The teacher is a torchvision ConvNeXt-S trained on the 5 classes (`models/train_convnext_small_3/best.pt`, it comes from the original project; it is distributed as a release asset). The student is a "DPU-friendly" ConvNeXt-S (LayerNorm→BatchNorm, GELU→ReLU, no LayerScale; `training/convnext_dpu.py`), initialized from the teacher (`convnext_init.py`) and distilled with the 64-value vector simulated in steps of 1/16 in [0, 6].
+The teacher is a torchvision ConvNeXt-S trained on the 5 classes (`models/train_convnext_small_3/best.pt`, it comes from the original project). The student is a "DPU-friendly" ConvNeXt-S (LayerNorm→BatchNorm, GELU→ReLU, no LayerScale; `training/convnext_dpu.py`), initialized from the teacher (`convnext_init.py`) and distilled with the 64-value vector simulated in steps of 1/16 in [0, 6].
 
 ```bash
 # folder with images/, models/ and the scripts of training/; environment with torch + torchvision
