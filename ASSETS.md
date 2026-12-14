@@ -1,6 +1,6 @@
-# Release assets (not in git)
+# Binary files (not in git)
 
-They are published as attachments of a GitHub *release* (`scripts/fetch_assets.sh` downloads them and verifies `SHA256SUMS`).
+Distributed internally.
 
 ## Required to run on the Kria
 
@@ -20,4 +20,4 @@ They are published as attachments of a GitHub *release* (`scripts/fetch_assets.s
 | `embed_cnx_best.pt`, `dpu_part.pth`, `head_float.pth` | Distilled student and its parts (to re-quantize / re-synthesize) | (compute) |
 | `emb_test_cnx.npz` | Reference embeddings and logits of the test set | (compute) |
 
-To generate `SHA256SUMS`: copy the files into a folder and run `bash scripts/make_sha256sums.sh` inside it.
+
