@@ -46,7 +46,7 @@ Conclusions: the DPU provides the speed and the energy savings; the head on the 
 | `fpga/firmware/` | `arch.json`, `ip_layout`, timing report of the final bitstream | — |
 | `fpga/legacy_pynq_head/` | Legacy code (CPU extractor + head on FPGA via PYNQ and an HTTP server); kept for reference, not validated with the current model | legacy |
 | `docs/` | Project data and a guide to reproduce everything | — |
-| `scripts/` | weights/bitstream and firmware installation | Kria |
+| `scripts/` | Firmware installation and hash generation | Kria |
 
 ## Quick start on the Kria KV260
 
@@ -60,8 +60,8 @@ source ~/hand_demo_venv/bin/activate && pip install -r requirements-kria.txt
 sed -i 's/include-system-site-packages = false/include-system-site-packages = true/' ~/hand_demo_venv/pyvenv.cfg   # so the venv sees vart/xir
 cp .env.example .env
 
-# 2. Get the weights and firmware (see ASSETS.md) and install the DPU+head bitstream
-sudo bash ~/antenas_repo/scripts/install_firmware.sh            # copies to /lib/firmware/xilinx/antena-dpu-head/
+# 2. Get the binary files (see ASSETS.md) and install the DPU+head bitstream
+mkdir -p ~/antenas/compiled/b4096_cnx_ft && cp antenas-kria_assets/run/b4096_cnx_ft.xmodel ~/antenas/compiled/b4096_cnx_ft/ && cp antenas-kria_assets/run/antena-dpu-head_firmware.tgz ~/
 
 # 3. Load the design (only one PL design at a time; no reboot) and run
 sudo xmutil unloadapp; sudo xmutil loadapp antena-dpu-head
