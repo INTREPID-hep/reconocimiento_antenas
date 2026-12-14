@@ -1,23 +1,86 @@
 # Binary files (not in git)
 
-Distributed internally.
+The large files are distributed internally as one folder, `antenas-kria_assets/`, which has a `SHA256SUMS` file
+(verify with `cd antenas-kria_assets && sha256sum -c SHA256SUMS`). They are not in this repository because they are generated
+binaries (they do not version well) and some are larger than 100 MB. The training dataset is not distributed.
 
-## Required to run on the Kria
+```
+antenas-kria_assets/
+├── run/                  what the Kria needs to run the app
+├── weights/              teacher and student of the training (to re-quantize / re-synthesize)
+├── reference/            float extractor for the CPU benchmark, reference embeddings
+├── build_outputs/        bitstreams, hardware description and HLS output of the designs
+├── data/                 test set (681 images)
+├── logs/                 training logs (distillation and variant sweep)
+├── earlier_models/       whole-model xmodels and weights of the earlier phases (MobileNetV3, ResNet-50)
+└── SHA256SUMS
+```
+
+## Required to run on the Kria (`run/`)
 
 | File | Destination | What for | SHA-256 |
 |---|---|---|---|
-| `b4096_cnx_ft.xmodel` | `~/antenas/compiled/b4096_cnx_ft/` | ConvNeXt-S extractor quantized to INT8 for the DPU B4096 | `9ec7b73cde43eb401e90e57e00c27ec2739cf3b459043a880e7d55f48d288086` |
-| `antena-dpu-head_firmware.tgz` | `/lib/firmware/xilinx/antena-dpu-head/` (with `scripts/install_firmware.sh`) | Application folder of the DPU + head bitstream (`antena-dpu-head.bin`, `antena-dpu-head.dtbo`, `antena-dpu-head.xclbin`, `shell.json`) | `e0e8b37f526da8bd6124265ca7228ade714da8dd26146dd703d254d45d789290` |
+| `b4096_cnx_ft.xmodel` (51 MB) | `~/antenas/compiled/b4096_cnx_ft/` | ConvNeXt-S extractor quantized to INT8 for the DPU B4096 | `9ec7b73cde43eb401e90e57e00c27ec2739cf3b459043a880e7d55f48d288086` |
+| `antena-dpu-head_firmware.tgz` (3.4 MB) | `~/` (then `sudo bash scripts/install_firmware.sh`, installs in `/lib/firmware/xilinx/antena-dpu-head/`) | Firmware folder of the DPU + head design: `antena-dpu-head.bin`, `.dtbo`, `.xclbin` and `shell.json` | `e0e8b37f526da8bd6124265ca7228ade714da8dd26146dd703d254d45d789290` |
 
-## Optional
+`meta.json` and `head_weights.npz` of the model are in git (`app/compiled/b4096_cnx_ft/`).
+
+## Training (`weights/`)
 
 | File | What for | SHA-256 |
 |---|---|---|
-| `antena-dpu-head.bin` | Combined bitstream (7.5 MB; already inside the tgz) | `84cf6b73f87cf6d3e2d0841e2a1a6d02418888112f4b662b83ac70b9fdbd638f` |
-| `kv260_ispMipiRx_vcu_DP.hwh` | Hardware description of the final design | `d6fd37ec1c2de8d12c3a1edbaed53755bc895c4c199a2eb62460504eca8a8836` |
-| `extractor_cnx.onnx` | Float32 extractor for the CPU benchmark (~200 MB) | (compute) |
-| `train_convnext_small_3_best.pt` | ConvNeXt-S teacher (torchvision) | (compute) |
-| `embed_cnx_best.pt`, `dpu_part.pth`, `head_float.pth` | Distilled student and its parts (to re-quantize / re-synthesize) | (compute) |
-| `emb_test_cnx.npz` | Reference embeddings and logits of the test set | (compute) |
+| `teacher/train_convnext_small_3_best.pt` (567 MB) | ConvNeXt-S teacher (torchvision), 5 classes | `d12ccfebb35f95afdb4c40becbf204403ebc605556c0b62f6a30e93f4929143a` |
+| `student/embed_cnx_best.pt` (190 MB) | Distilled student (checkpoint `best.pt` of `embed_cnx`) | `9f9e6a17b19fd07363f0bd7e06b7abe70475cab7a145f2d953fe422ac53f6fd9` |
+| `student/dpu_part.pth` (190 MB) | Extractor part for Vitis AI (quantization) | `f3615d31144d93a1c2ad443cf3d0d354ecd1958bbca00fc528d8bc1d348d035b` |
+| `student/head_float.pth` | Float head 64→32→5 | `a5aa957a9bd9de0068b74a0f536fe1550ff930b5becbe89486b6aea5d6a41930` |
+| `student/head_weights.npz` | Head weights for hls4ml and the CPU (same file as `app/compiled/b4096_cnx_ft/head_weights.npz`) | `68cc37a6b61499ab412b72203f12b42f08e7cd614b441e3e0ecb38f9ef4ce54e` |
+| `student/class_names.json`, `student/history.csv` | Class order and training history | `bec7af0f…8987`, `1fdb9455…5058` (see `SHA256SUMS`) |
 
+## Reference and benchmarks (`reference/`)
 
+| File | What for | SHA-256 |
+|---|---|---|
+| `extractor_cnx.onnx` (189 MB) | Float32 extractor for the CPU benchmark | `7f74df46222ef1c934c3ae4bcaf4370c5d74e0850e4650c7a478692b1c7e1fcb` |
+| `emb_test_cnx.npz` | Reference embeddings and logits of the test set | `2005d2c19a8c0842d314519d1f9aa124d1002a3e42c2fe9e7bc9c283c0808987` |
+
+## Build outputs (`build_outputs/`)
+
+| File | What for | SHA-256 |
+|---|---|---|
+| `antena-dpu-head/antena-dpu-head.bin` (7.8 MB) | Bitstream of the DPU + head design (already inside the `.tgz`) | `84cf6b73f87cf6d3e2d0841e2a1a6d02418888112f4b662b83ac70b9fdbd638f` |
+| `antena-dpu-head/antena-dpu-head.bit` | Same bitstream before `bootgen` (input of the packaging) | `b4a858f33119dda5c66ed4b6bd39bb529964b2500eab8f978bfe15cbc196c7cf` |
+| `antena-dpu-head/antena-dpu-head.xclbin` (45 KB) | Metadata (bitstream section removed; inside the `.tgz`) | `6894931f3db9a79b87628a49fe21902eda84f843a764ad2bdb94162201c627a7` |
+| `antena-dpu-head/kv260_ispMipiRx_vcu_DP.hwh` (1.3 MB) | Hardware description of the final design | `d6fd37ec1c2de8d12c3a1edbaed53755bc895c4c199a2eb62460504eca8a8836` |
+| `antena-dpu-head/pack.log` | Log of the packaging (`bootgen`, `xclbinutil`), see `docs/BUILD_PLATFORM.md` | in `SHA256SUMS` |
+| `hls_head/xilinx_com_hls_antena_head_krnl_1_0.zip` (145 KB) | HLS IP of the head kernel, input of `gen_head_xo.tcl` (`docs/BUILD_PLATFORM.md`, step 4) | in `SHA256SUMS` |
+| `hls_head/hls_firmware_sources.tgz` (189 KB) | `firmware/` folder generated by hls4ml (C++ of the head and its weights), input of `build_hls_krnl.py` | in `SHA256SUMS` |
+| `hls_head/csynth_head_krnl.rpt`, `hls_head/csynth_head_legacy.rpt` (~70 KB each) | HLS synthesis reports of the head kernel (100 MHz) and of the legacy head | in `SHA256SUMS` |
+| `antena-dpu275/antena-dpu275.bin` | Bitstream of the DPU alone at 275/550 MHz | `e4015fc0e9c003642eb1a27c892eafb40116b0b84f8e725fc7522f402d24ce78` |
+| `antena-dpu275/antena-dpu275.xclbin` | Metadata of the DPU-alone design | `642fa4b26c9277be9cba3cbba326e39543c7deb841be45b0d01622df476e8aa0` |
+
+## Logs (`logs/`)
+
+| File | What it is | SHA-256 |
+|---|---|---|
+| `distill_cnx.log` | Log of the distillation run that produced `student/` (results in `docs/project_data.txt`, section 4.1) | in `SHA256SUMS` |
+| `sweep_summary.txt` | Summary of the three variants tried afterwards (`--feat-weight 0`, `--emb 256 --hid 128`, `--lr 3e-4`) | in `SHA256SUMS` |
+
+The weights of those three variants are not distributed (they were worse than the chosen one, see section 4.1).
+
+## Data (`data/`)
+
+| File | What for | SHA-256 |
+|---|---|---|
+| `test_set.tar` (13 MB) | The 681 test images, one folder per class (A-E), for `eval_e2e.py` (extract with `mkdir -p ~/antenas_test && tar xf test_set.tar -C ~/antenas_test`) | `f4011dcdf7fa2f165e09038e84c4109d9aecf736eed58c80c754acc12aa0570c` |
+
+## Earlier phases (`earlier_models/`)
+
+Not needed to run the current system; they are the models measured in `docs/project_data.txt`, section 5.8.
+
+| File | What it is | SHA-256 |
+|---|---|---|
+| `xmodels/b4096_ft.xmodel` (5.4 MB) | MobileNetV3-Large, whole model on the DPU | `9a813abcd811fd762cd2a3b70a9ae6ece1418653ea63578456afbe6e61a23978` |
+| `xmodels/b4096_r50.xmodel` (25 MB) | ResNet-50, whole model on the DPU | `2b5ffc4aa43d56393e8c81ecadd40659bdffddc645f8fdb2a11434fe1cf56163` |
+| `xmodels/b4096_embed.xmodel` (25 MB) | Extractor of an earlier phase (ResNet-50 size) | `0d79c442e2f54669998b5e57d6e6b34bd4f2393d8a7d9beeaf43c99a21511bea` |
+| `xmodels/mobilenetv3_ft.xmodel` (5.5 MB) | MobileNetV3, compiled for another DPU (B3136); does not run on this bitstream | `ba678087ace085f48eec60bacc47d261afa6d1780ffafd9c87477c96f2cd5c5d` |
+| `pesos/best.pt`, `pesos/dpu_part.pth`, `pesos/head_float.pth`, `pesos/resnet50_best.pt` | Weights of those phases (names kept from the original folder; by size they look like the MobileNetV3, the ResNet-50 student and its head, and the ResNet-50 checkpoint; not verified) | in `SHA256SUMS` |
