@@ -242,6 +242,9 @@ values in 7 bits.
       MAX_NUM_HANDS>=2 + HAND_DISCOVERY_PERIOD=1.0:
         1 hand ~113-161 ms; 2 hands ~230-250 ms (one 449 ms outlier); video 16-21 FPS with 2 hands
         MAX_NUM_HANDS=4 with 2 hands in front: ~250-280 ms
+        Observed in a screen recording (2026-12-09, ~2 min, 2 hands, read from the on-screen values, approximate):
+        both hands are classified and shown with their own letter; MediaPipe ~240-275 ms, classifier ~87-90 ms (two crops),
+        video 15-17 FPS; with one hand ~110-125 ms, ~43-46 ms and 21-25 FPS. No duplicated skeletons seen.
       Cost is roughly ~100 ms per tracked hand. 3 or 4 real hands have NOT been measured.
     Video/skeleton: with DECOUPLE_VIDEO=1 the skeleton is moved between detections with
     optical flow and lags slightly behind the video (original behaviour, not changed by the
