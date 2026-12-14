@@ -89,15 +89,10 @@ Outputs: `binary_container_2/dpu_head.xclbin`, `binary_container_2/link/int/syst
 `binary_container_2/reports/link/imp/` (`python3 fpga/vivado_summary.py binary_container_2`). The link of 2026-11-30 (log we kept) took 2 h 5 min in total, almost all in the `vpl` step (Vivado synthesis/implementation).
 
 ## 6. Firmware folder for the Kria [MISSING]
-The folder installed in `/lib/firmware/xilinx/antena-dpu-head/` has the bitstream (`.bin`), `pl.dtbo` and `shell.json`
-(see `ASSETS.md`; the provided `antena-dpu-head_firmware.tgz` is that folder). `fpga/firmware/x.bif` is the BIF used to
-convert the `.bit` of step 5 (`binary_container_2/link/int/system.bit`) with `bootgen`.
-**The exact `bootgen` command and how `pl.dtbo` and `shell.json` were produced were not recorded** and no log of that step
-was kept. Hints (not verified): the stock application `kv260-benchmark-b4096` in `/lib/firmware/xilinx/` on the Kria has the same
-three kinds of files, and its dtbo carries no DPU clock properties (`project_data.txt`, section 3).
+The folder installed in `/lib/firmware/xilinx/antena-dpu-head/` has `antena-dpu-head.bin` (bitstream), `antena-dpu-head.dtbo`, `antena-dpu-head.xclbin` and `shell.json` (see `ASSETS.md`; the provided `antena-dpu-head_firmware.tgz` is that folder). `fpga/firmware/x.bif` is the BIF used to convert the `.bit` of step 5 (`binary_container_2/link/int/system.bit`) with `bootgen`.
+**The exact `bootgen` command and how the .dtbo, the .xclbinof the folder andshell.json were produced were not recorded** and no log of that step was kept. Hints (not verified): the stock application `kv260-benchmark-b4096` in `/lib/firmware/xilinx/` on the Kria has the same three kinds of files, and its dtbo carries no DPU clock properties (`project_data.txt`, section 3).
 Until this is documented, use the provided firmware tarball.
 
 ## What this document does not reproduce
-- The exact commit of `kria-vitis-platforms`, the contents of `~/pfm_boot`, the Slurm job scripts and the `pl.dtbo`/`shell.json`
-  generation (marked **[MISSING]**).
+- The exact commit of `kria-vitis-platforms`, the contents of `~/pfm_boot`, the Slurm job scripts and tthe generation of the `.dtbo`, `.xclbin` and `shell.json`(marked **[MISSING]**).
 - A rebuilt bitstream is not guaranteed to be bit-identical or to close timing with the same slack (published: WNS +0.030 ns with the head).
