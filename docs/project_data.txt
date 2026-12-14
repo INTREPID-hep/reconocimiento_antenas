@@ -164,6 +164,25 @@ clips it to [0, 6] and rounds it to steps of 1/16 (the Vitis AI quantizer replac
 ReLU6 with a ReLU, and the vector can exceed 6). The FPGA head receives those
 values in 7 bits.
 
+4.1 Distillation of the ConvNeXt student and the variants tried             [MEASURED, from the training logs]
+    Run that produced the published student (embed_cnx; log in the assets folder, logs/distill_cnx.log):
+      Teacher (ConvNeXt-S, 5 classes):  val 95.79 %   test 93.54 %
+      Student: ConvNeXt-S "DPU-friendly", 49.52 M parameters in the extractor; 15 epochs, GPU (AMP)
+      Right after the initialization from the teacher (128 calibration images, only the head random): val 21.72 %
+      Best epoch by validation: 13, val 91.75 %.  test: epoch 5 83.26 %, epoch 10 87.08 %, epoch 15 89.57 %
+      TEST of the best checkpoint, vector quantized to 1/16 (what the DPU gives): 89.43 %  (same as with the float vector)
+      64-value vector: mean 1.13, maximum 4.06, saturated at 6: 0.0 %, at zero: 18.8 %
+      Teacher/student similarity per stage (1..4) at the end: 0.674  0.749  0.954  0.387
+    Variants tried afterwards on 2026-11-19 (summary in logs/sweep_summary.txt), all worse than the chosen run:
+      Run               Change                      Best val   TEST (vector at 1/16)   Similarity per stage (1..4)
+      embed_cnx         (chosen)                    91.75 %    89.43 %                 0.674 0.749 0.954 0.387
+      emb256            --emb 256 --hid 128         90.74 %    88.40 %                 0.677 0.751 0.954 0.381
+      lr3e4             --lr 3e-4                   89.90 %    86.20 %                 0.933 0.857 0.956 0.434
+      sin_feat          --feat-weight 0             90.91 %    84.73 %                 0.264 0.626 0.929 0.363
+    The weights of the variants are not kept. The training log does not record the exact command of the chosen run.
+    [TO CLARIFY] the table above gives 89.13 % for "Float (PyTorch, unquantized)" while this log reports 89.43 % both with the
+    quantized and with the float vector; the source of the 89.13 % (probably another preprocessing or script) is not recorded.
+
 
 --------------------------------------------------------------------------------
 5. CLASSIFICATION SPEED (WITHOUT MEDIAPIPE)
