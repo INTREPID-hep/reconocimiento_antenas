@@ -1,6 +1,6 @@
 # Building the platform and the DPU + head bitstream (Vitis / Vivado 2024.1)
 
-This is how the published firmware (`antena-dpu-head`) was built, from the KV260 platform to the `.xclbin`.
+This is how the provided firmware (`antena-dpu-head`) was built, from the KV260 platform to the `.xclbin`.
 Everything runs on a Linux machine with Vivado/Vitis **2024.1** (we used a cluster; no GPU needed).
 Only needed if you want to **regenerate** the bitstream; to just run the system, use the provided firmware.
 
@@ -95,7 +95,7 @@ convert the `.bit` of step 5 (`binary_container_2/link/int/system.bit`) with `bo
 **The exact `bootgen` command and how `pl.dtbo` and `shell.json` were produced were not recorded** and no log of that step
 was kept. Hints (not verified): the stock application `kv260-benchmark-b4096` in `/lib/firmware/xilinx/` on the Kria has the same
 three kinds of files, and its dtbo carries no DPU clock properties (`project_data.txt`, section 3).
-Until this is documented, use the published firmware tarball.
+Until this is documented, use the provided firmware tarball.
 
 ## What this document does not reproduce
 - The exact commit of `kria-vitis-platforms`, the contents of `~/pfm_boot`, the Slurm job scripts and the `pl.dtbo`/`shell.json`
