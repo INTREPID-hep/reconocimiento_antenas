@@ -1,11 +1,11 @@
 # Binary files (not in git)
 
-The large files are distributed internally as one folder, `antenas-kria_assets/`, which has a `SHA256SUMS` file
-(verify with `cd antenas-kria_assets && sha256sum -c SHA256SUMS`). They are not in this repository because they are generated
+The large files are distributed internally as one folder, `datasets_assets/`, which has a `SHA256SUMS` file
+(verify with `cd datasets_assets && sha256sum -c SHA256SUMS`). They are not in this repository because they are generated
 binaries (they do not version well) and some are larger than 100 MB. The training dataset is not distributed.
 
 ```
-antenas-kria_assets/
+datasets_assets/
 ├── run/                  what the Kria needs to run the app
 ├── weights/              teacher and student of the training (to re-quantize / re-synthesize)
 ├── reference/            float extractor for the CPU benchmark, reference embeddings
