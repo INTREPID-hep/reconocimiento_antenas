@@ -1,6 +1,6 @@
-# Binary files (not in git)
+# Binary files
 
-The large files are distributed internally as one folder, `datasets_assets/`, which has a `SHA256SUMS` file
+The large files are distributed internally as one folder, `lustre/SUNRISE/datasets_assets/`, which has a `SHA256SUMS` file
 (verify with `cd datasets_assets && sha256sum -c SHA256SUMS`). They are not in this repository because they are generated
 binaries (they do not version well) and some are larger than 100 MB. The training dataset is not distributed.
 
