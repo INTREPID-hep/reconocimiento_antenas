@@ -19,7 +19,7 @@ datasets_assets/
 ## Required to run on the Kria (`run/`)
 
 | File | Destination | What for |
-|---|---|---|---|
+|---|---|---|
 | `b4096_cnx_ft.xmodel` (51 MB) | `~/antenas/compiled/b4096_cnx_ft/` | ConvNeXt-S extractor quantized to INT8 for the DPU B4096 |
 | `antena-dpu-head_firmware.tgz` (3.4 MB) | `~/` (then `sudo bash scripts/install_firmware.sh`, installs in `/lib/firmware/xilinx/antena-dpu-head/`) | Firmware folder of the DPU + head design: `antena-dpu-head.bin`, `.dtbo`, `.xclbin` and `shell.json` | 
 
@@ -28,7 +28,7 @@ datasets_assets/
 ## Training (`weights/`)
 
 | File | What for | 
-|---|---|---|
+|---|---|
 | `teacher/train_convnext_small_3_best.pt` (567 MB) | ConvNeXt-S teacher (torchvision), 5 classes | 
 | `student/embed_cnx_best.pt` (190 MB) | Distilled student (checkpoint `best.pt` of `embed_cnx`) | 
 | `student/dpu_part.pth` (190 MB) | Extractor part for Vitis AI (quantization) |
@@ -39,14 +39,14 @@ datasets_assets/
 ## Reference and benchmarks (`reference/`)
 
 | File | What for | 
-|---|---|---|
+|---|---|
 | `extractor_cnx.onnx` (189 MB) | Float32 extractor for the CPU benchmark | 
 | `emb_test_cnx.npz` | Reference embeddings and logits of the test set | 
 
 ## Build outputs (`build_outputs/`)
 
 | File | What for | 
-|---|---|---|
+|---|---|
 | `antena-dpu-head/antena-dpu-head.bin` (7.8 MB) | Bitstream of the DPU + head design (already inside the `.tgz`) | 
 | `antena-dpu-head/antena-dpu-head.bit` | Same bitstream before `bootgen` (input of the packaging) | 
 | `antena-dpu-head/antena-dpu-head.xclbin` (45 KB) | Metadata (bitstream section removed; inside the `.tgz`) | 
@@ -61,7 +61,7 @@ datasets_assets/
 ## Logs (`logs/`)
 
 | File | What it is | 
-|---|---|---|
+|---|---|
 | `distill_cnx.log` | Log of the distillation run that produced `student/` (results in `docs/project_data.txt`, section 4.1) | 
 | `sweep_summary.txt` | Summary of the three variants tried afterwards (`--feat-weight 0`, `--emb 256 --hid 128`, `--lr 3e-4`) | 
 
@@ -70,7 +70,7 @@ The weights of those three variants are not distributed (they were worse than th
 ## Data (`data/`)
 
 | File | What for | 
-|---|---|---|
+|---|---|
 | `test_set.tar` (13 MB) | The 681 test images, one folder per class (A-E), for `eval_e2e.py` (extract with `mkdir -p ~/antenas_test && tar xf test_set.tar -C ~/antenas_test`) | 
 
 ## Earlier phases (`earlier_models/`)
@@ -78,7 +78,7 @@ The weights of those three variants are not distributed (they were worse than th
 Not needed to run the current system; they are the models measured in `docs/project_data.txt`, section 5.8.
 
 | File | What it is | 
-|---|---|---|
+|---|---|
 | `xmodels/b4096_ft.xmodel` (5.4 MB) | MobileNetV3-Large, whole model on the DPU | 
 | `xmodels/b4096_r50.xmodel` (25 MB) | ResNet-50, whole model on the DPU | 
 | `xmodels/b4096_embed.xmodel` (25 MB) | Extractor of an earlier phase (ResNet-50 size) | 
