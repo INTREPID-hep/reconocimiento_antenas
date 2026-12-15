@@ -88,11 +88,17 @@ v++ -t hw --platform <path>/kv260_ispMipiRx_vcu_DP.xpfm --save-temps --config pr
 Outputs: `binary_container_2/dpu_head.xclbin`, `binary_container_2/link/int/system.bit`, the `.hwh` and the reports in
 `binary_container_2/reports/link/imp/` (`python3 fpga/vivado_summary.py binary_container_2`). The link of 2026-11-30 (log we kept) took 2 h 5 min in total, almost all in the `vpl` step (Vivado synthesis/implementation).
 
-## 6. Firmware folder for the Kria [MISSING]
+## 6. Firmware folder for the Kria [outputs from the packaging log; commands INFERRED]
 The folder installed in `/lib/firmware/xilinx/antena-dpu-head/` has `antena-dpu-head.bin` (bitstream), `antena-dpu-head.dtbo`, `antena-dpu-head.xclbin` and `shell.json` (see `ASSETS.md`; the provided `antena-dpu-head_firmware.tgz` is that folder). `fpga/firmware/x.bif` is the BIF used to convert the `.bit` of step 5 (`binary_container_2/link/int/system.bit`) with `bootgen`.
-**The exact `bootgen` command and how the .dtbo, the .xclbinof the folder andshell.json were produced were not recorded** and no log of that step was kept. Hints (not verified): the stock application `kv260-benchmark-b4096` in `/lib/firmware/xilinx/` on the Kria has the same three kinds of files, and its dtbo carries no DPU clock properties (`project_data.txt`, section 3).
-Until this is documented, use the provided firmware tarball.
+**The exact `bootgen` command and how the .dtbo, the .xclbinof the folder andshell.json were produced were `kv260-**`antena-dpu-head.dtbo` and `shell.json`** are not produced by the build: they are byte-identical to the ones of the stock application `kv260-benchmark-b4096` in `/lib/firmware/xilinx/` on the Kria **[MEASURED 2026-12-15]**: same md5 of the `.dtbo` (`33e89c693f55bf66d890898c183b8d1d`, 1,780 bytes) and same `shell.json` (57 bytes, `XRT_FLAT`, 1 slot). Copy them next to the two generated files, renaming the `.dtbo`:
+
+```
+cd /lib/firmware/xilinx && sudo mkdir -p antena-dpu-head && sudo cp kv260-benchmark-b4096/shell.json antena-dpu-head/ && sudo cp kv260-benchmark-b4096/kv260-benchmark-b4096.dtbo antena-dpu-head/antena-dpu-head.dtbo
+```
+
+(`antena-dpu-head.bin` and `antena-dpu-head.xclbin` go in the same folder; the stock ones differ: 7,807,932 and 38,898 bytes.)
+`scripts/install_firmware.sh` does the whole installation from the provided `antena-dpu-head_firmware.tgz`.
 
 ## What this document does not reproduce
-- The exact commit of `kria-vitis-platforms`, the contents of `~/pfm_boot`, the Slurm job scripts and tthe generation of the `.dtbo`, `.xclbin` and `shell.json`(marked **[MISSING]**).
+- The exact commit of `kria-vitis-platforms`, the contents of `~/pfm_boot` and the job scripts(marked **[MISSING]**).
 - A rebuilt bitstream is not guaranteed to be bit-identical or to close timing with the same slack (published: WNS +0.030 ns with the head).
