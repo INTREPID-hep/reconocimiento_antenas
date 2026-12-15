@@ -61,7 +61,7 @@ sed -i 's/include-system-site-packages = false/include-system-site-packages = tr
 cp .env.example .env
 
 # 2. Get the binary files (see ASSETS.md) and install the DPU+head bitstream
-mkdir -p ~/antenas/compiled/b4096_cnx_ft && cp antenas-kria_assets/run/b4096_cnx_ft.xmodel ~/antenas/compiled/b4096_cnx_ft/ && cp antenas-kria_assets/run/antena-dpu-head_firmware.tgz ~/
+mkdir -p ~/antenas/compiled/b4096_cnx_ft && cp datasets_assets/run/b4096_cnx_ft.xmodel ~/antenas/compiled/b4096_cnx_ft/ && cp datasets_assets/run/antena-dpu-head_firmware.tgz ~/
 
 # 3. Load the design (only one PL design at a time; no reboot) and run
 sudo xmutil unloadapp; sudo xmutil loadapp antena-dpu-head
