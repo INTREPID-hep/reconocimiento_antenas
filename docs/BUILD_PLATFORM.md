@@ -8,9 +8,7 @@ Reliability of each step: **[RUN]** = commands taken from the logs of the real b
 the files, not re-run; **[MISSING]** = was done but the exact commands were not kept.
 
 ## 0. Inputs
-- `kria-vitis-platforms` (AMD/Xilinx, Apache-2.0), folder `kv260/`: `platforms/` (Makefile `PFM_VER = 202210_1`) and
-  `overlays/examples/benchmark/` (DPU B4096 kernel, `dpu_conf.vh`, `prj_conf/prj_config_1dpu`). The exact git commit used was
-  not recorded **[MISSING]**; use the commit that has `PFM_VER = 202210_1` and the `benchmark` example.
+- `kria-vitis-platforms` (AMD/Xilinx, Apache-2.0), folder `kv260/`: `platforms/` (Makefile `PFM_VER = 202210_1`) and `overlays/examples/benchmark/` (DPU B4096 kernel, `dpu_conf.vh`, `prj_conf/prj_config_1dpu`).   The commit used was `5780bec2519950702df773f3c742ecbe5ee40863` (`git clone https://github.com/Xilinx/kria-vitis-platforms && git -C kria-vitis-platforms checkout 5780bec`), with a single locally modified file, `kv260/overlays/examples/benchmark/prj_conf/prj_config_1dpu`: the two clock lines are `freqHz=275000000:DPUCZDX8G_1.aclk` and `freqHz=550000000:DPUCZDX8G_1.ap_clk_2` instead of 300000000 and 600000000 (see section 3).
 - Head kernel: `fpga/head_kernel/` (see `docs/REPRODUCE.md`, section 4; produces the HLS IP `.zip`).
 
 Environment (we ran them in a shell with Vivado/Vitis 2024.1 in the PATH): `XILINX_VITIS`, `XILINX_VIVADO`.
@@ -62,8 +60,7 @@ In `kria-vitis-platforms/kv260/overlays/examples/benchmark/`:
        --remote_ip_cache binary_container_1/ip_cache -o binary_container_1/dpu.xclbin binary_container_1/dpu.xo
    ```
    (equivalent: `make all PLATFORM=<path>/kv260_ispMipiRx_vcu_DP.xpfm` in that folder). This gives the firmware `antena-dpu275`.
-   The `-j`/job count and the way it was submitted to the batch queue were not recorded **[MISSING]**; it is an ordinary
-   long-running job (hours) and does not need a GPU.
+   The `-j`/job count was not recorded **[MISSING]**; it is an ordinary long-running job (hours) and does not need a GPU.
 
 ## 4. Head kernel (`antena_head_krnl.xo`) [RUN]
 The HLS IP of the head (`docs/REPRODUCE.md`, section 4) is packaged as a kernel with `fpga/head_kernel/gen_head_xo.tcl`
@@ -100,5 +97,4 @@ cd /lib/firmware/xilinx && sudo mkdir -p antena-dpu-head && sudo cp kv260-benchm
 `scripts/install_firmware.sh` does the whole installation from the provided `antena-dpu-head_firmware.tgz`.
 
 ## What this document does not reproduce
-- The exact commit of `kria-vitis-platforms`, the contents of `~/pfm_boot` and the job scripts(marked **[MISSING]**).
-- A rebuilt bitstream is not guaranteed to be bit-identical or to close timing with the same slack (published: WNS +0.030 ns with the head).
+- The contents of `~/pfm_boot` and the exact `bootgen`/`xclbinutil` commands of section 6 (inferred from the packaging log, marked **[INFERRED]**).
